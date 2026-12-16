@@ -35,6 +35,8 @@ struct Puppe {
     clipper_rufe: Vec<Value>,
     gesehen: Vec<Value>,
     ungewiss: bool,
+    /// Ein Host, der live gehen noch nicht kennt.
+    alter_host: bool,
 }
 
 impl Default for Puppe {
@@ -64,6 +66,7 @@ impl Default for Puppe {
             clipper_rufe: Vec::new(),
             gesehen: Vec::new(),
             ungewiss: false,
+            alter_host: false,
         }
     }
 }
@@ -120,9 +123,13 @@ impl Puppe {
         for s in &schritte {
             let name = s["befehl"].as_str().expect("befehl");
             if name == "StartStream" {
-                return json!({ "ok": false, "code": "kern_leitung_schwelle",
-                    "message": "Live gehen ist öffentlich und nicht rückholbar; das geht noch nicht über Jihad.",
-                    "next": "Ein Mensch startet den Stream in OBS selbst." });
+                if self.alter_host {
+                    return json!({ "ok": false, "code": "kern_leitung_schwelle",
+                        "message": "Live gehen geht hier noch nicht.", "next": "Ein Mensch startet den Stream in OBS selbst." });
+                }
+                assert_eq!(args, &json!({ "schritte": [{ "befehl": "StartStream" }] }), "nur so fragt der Host");
+                return json!({ "ok": true, "ergebnis": { "schritte": [], "stand": self.stand(),
+                    "live": { "gefragt": true, "pruefung": "Szene „Spiel“.", "meldung": "Ein Mensch wird gefragt." } } });
             }
             let felder =
                 ERLAUBT.iter().find(|(n, _)| *n == name).unwrap_or_else(|| panic!("{name} ist nicht erlaubt")).1;
@@ -491,14 +498,21 @@ fn marken_wachsen_nicht_endlos() {
 }
 
 #[test]
-fn stream_stoppt_aber_startet_nicht() {
+fn stream_stoppt_und_der_start_fragt_einen_menschen() {
     let (mut m, p) = obs(Puppe { live: true, traege: 2, ..Default::default() });
     let id = knopf_id(&m, "Stream beenden");
     assert!(klick(&mut m, &id).contains("Der Stream ist beendet."));
     assert!(!p.borrow().live);
     let a = ruf(&mut m, "obs_stream", json!({ "tat": "start" }));
-    assert_eq!(a["code"], "kern_leitung_schwelle");
-    assert!(!p.borrow().live);
+    assert_eq!(
+        (&a["gefragt"], &a["bestaetigt"], &a["pruefung"]),
+        (&json!(true), &json!(false), &json!("Szene „Spiel“."))
+    );
+    let id = knopf_id(&m, "Live gehen");
+    assert!(klick(&mut m, &id).contains("Bestätige im Fenster"));
+    assert!(!p.borrow().live, "das Modul selbst startet nichts");
+    p.borrow_mut().alter_host = true;
+    assert_eq!(ruf(&mut m, "obs_stream", json!({ "tat": "start" }))["code"], "kern_leitung_schwelle");
     assert_eq!(ruf(&mut m, "obs_stream", json!({}))["code"], "angabe_ungueltig");
 }
 
@@ -731,6 +745,7 @@ fn die_schnittstelle_beschreibt_die_echten_antworten() {
         ("obs_marken", json!({})),
         ("obs_aufnahme", json!({ "tat": "stopp" })),
         ("obs_stream", json!({ "tat": "stopp" })),
+        ("obs_stream", json!({ "tat": "start" })),
         ("obs_bewegen", json!({ "quelle": "Kamera", "x": 0.5, "dauer_ms": 200 })),
     ];
     let (mut m, _) = obs(Puppe { live: true, ..Default::default() });

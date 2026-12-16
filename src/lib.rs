@@ -95,6 +95,8 @@ impl Obs {
         let a = werkzeuge::rufen(&self.g, werkzeug, &args);
         self.meldung = Some(if a["ok"] == true && a["fertig"] == false {
             (Ton::Info, "Die Aufnahme wird gerade in den Clipper gelegt. Das kann bei langen Aufnahmen dauern.".into())
+        } else if a["gefragt"] == true {
+            (Ton::Info, "Bestätige im Fenster, das jetzt aufgeht, dass du live gehen willst.".into())
         } else if let (true, Some(f)) = (a["ok"] == true, a["marken_fehler"].as_str()) {
             (Ton::Warnung, format!("Die Aufnahme liegt im Clipper, aber ohne deine Marken: {f}"))
         } else if a["ok"] == true {
@@ -130,6 +132,7 @@ impl Obs {
             "wiederholung" => {
                 self.tun("obs_aufnahme", json!({ "tat": "wiederholung" }), "Die letzten Sekunden sind gesichert.")
             }
+            "stream:start" => self.tun("obs_stream", json!({ "tat": "start" }), "Der Stream läuft schon."),
             "stream:stopp" => self.tun("obs_stream", json!({ "tat": "stopp" }), "Der Stream ist beendet."),
             _ if id_.starts_with("szene:") => {
                 if let Some(n) = s.szenen().into_iter().find(|n| id("szene", n) == id_) {
@@ -174,6 +177,9 @@ impl Obs {
             k.marken.push(marke("Öffentlich", Ton::Fehler));
             k.knoepfe
                 .push(knopf("stream:stopp", "Stream beenden").gefahr("Den Stream jetzt für alle Zuschauer beenden?"));
+        }
+        if live == Some(false) {
+            k.knoepfe.push(knopf("stream:start", "Live gehen"));
         }
         if s.stream_neu() {
             k.marken.push(marke("OBS verbindet neu", Ton::Warnung));
@@ -391,9 +397,6 @@ impl Modul for Obs {
                     i.push(self.ton(s));
                     i.push(self.aufnahme(s));
                     i.push(self.quellen());
-                    if s.live() == Some(false) {
-                        i.push(text("Live gehst du in OBS selbst. Beenden kannst du den Stream hier.", Ton::Gedaempft));
-                    }
                 }
             },
             (None, Some(n)) => self.getrennt(n, i),

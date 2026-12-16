@@ -2,9 +2,9 @@
   "format": "jhmod-schnittstelle",
   "version": 1,
   "name": "obs/1",
-  "stand": "1.2",
+  "stand": "1.3",
   "titel": "OBS Studio",
-  "zweck": "OBS Studio auf diesem Rechner steuern: Szenen, Quellen, Ton, Aufnahme. Einen Stream beenden, aber nicht starten.",
+  "zweck": "OBS Studio auf diesem Rechner steuern: Szenen, Quellen, Ton, Aufnahme. Einen Stream beenden, und einen Menschen fragen, ob er starten soll.",
   "fehler": {
     "host_fehler": "Der Host hat nicht geantwortet. Den Stand lesen, nicht blind wiederholen.",
     "kern_leitung_getrennt": "OBS läuft nicht oder sein WebSocket-Server ist aus.",
@@ -1607,9 +1607,9 @@
       "seit": "1.1"
     },
     "obs_stream": {
-      "titel": "Stream beenden",
+      "titel": "Stream beenden oder darum bitten",
       "wirkung": "unumkehrbar",
-      "folge": "Beendet den laufenden Stream für alle Zuschauer. Starten lehnt der Host ab.",
+      "folge": "tat stopp beendet den laufenden Stream für alle Zuschauer. tat start fragt am Host einen Menschen, gestartet wird erst nach seinem Ja.",
       "eingabe": {
         "type": "object",
         "required": [
@@ -1618,7 +1618,7 @@
         "properties": {
           "tat": {
             "type": "string",
-            "description": "start weist der Host zurzeit ab.",
+            "description": "start bittet darum, live zu gehen.",
             "enum": [
               "start",
               "stopp"
@@ -1646,6 +1646,17 @@
           "geaendert": {
             "type": "boolean",
             "description": "false: Es war schon so, gesendet wurde nichts."
+          },
+          "gefragt": {
+            "type": "boolean",
+            "description": "Nur bei tat start. true: Ein Mensch wird gerade gefragt. Nicht noch einmal rufen; den Stand lesen."
+          },
+          "pruefung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Was vor dem Start auffiel, etwa stummer Ton oder ein ganzer Bildschirm in der Szene."
           },
           "stand": {
             "type": "object",
@@ -1808,7 +1819,11 @@
       },
       "fehler": {
         "angabe_ungueltig": "Eine Angabe fehlt oder hat die falsche Form.",
-        "kern_leitung_schwelle": "Live gehen ist über den Host noch nicht möglich. Ein Mensch startet den Stream in OBS."
+        "kern_leitung_schwelle": "Dieser Host kann live gehen noch nicht. Ein Mensch startet den Stream in OBS selbst.",
+        "kern_live_offen": "Es wartet schon eine Frage oder ein Start.",
+        "kern_live_nein": "Ein Mensch hat gerade abgelehnt. Nicht noch einmal fragen.",
+        "kern_live_fremd": "Im laufenden Gespräch steht fremder Inhalt. Nur der Mensch selbst kann jetzt live gehen.",
+        "kern_leitung_keine_szene": "In OBS ist keine Szene gewählt."
       },
       "beispiel": {
         "eingabe": {

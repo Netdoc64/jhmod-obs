@@ -24,7 +24,7 @@
   ],
   "job": { "klasse": "lang" },
   "ki": {
-    "wann": "OBS Studio auf diesem Rechner: Szene wechseln, Quelle zeigen oder bewegen, Mikro stumm, aufnehmen, Marke setzen, Aufnahme zum Clipper, Stream beenden.",
+    "wann": "OBS Studio auf diesem Rechner: Szene, Quellen, Ton, Aufnahme, Marken, Aufnahme zum Clipper, live gehen (der Mensch bestätigt), Stream beenden.",
     "anleitung": "ki.md",
     "werkzeuge": [
       "obs_stand",

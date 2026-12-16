@@ -6,7 +6,9 @@
 use jhmod_modul::{json, Value};
 
 use crate::bewegung::{bahn_lesen, planen, planen_bahn, Art, Lage, Leinwand, Platz, Wen};
-use crate::leitung::{an_clipper, nein, quellen, quellen_aus, schritt, senden, zahl, Grenzen, Nein, Quelle, Stand};
+use crate::leitung::{
+    an_clipper, live_bitten, nein, quellen, quellen_aus, schritt, senden, zahl, Grenzen, Nein, Quelle, Stand,
+};
 use crate::marken::{Buch, Marke};
 
 /// Verarbeitet einen Ruf: Name und Argumente hinein, `{ok:…}` heraus.
@@ -322,7 +324,6 @@ fn clipper(args: &Value) -> Result<Value, Nein> {
 
 fn stream(g: &Grenzen, args: &Value) -> Result<Value, Nein> {
     let an = match text(args, "tat").unwrap_or_default() {
-        // Der Host entscheidet, ob ein Start erlaubt ist, und nennt den Grund. Das Modul baut keinen eigenen Riegel davor.
         "start" => true,
         "stopp" => false,
         _ => return Err(angabe("tat ist start oder stopp.")),
@@ -331,8 +332,18 @@ fn stream(g: &Grenzen, args: &Value) -> Result<Value, Nein> {
     if s.live() == Some(an) {
         return Ok(mit_stand(json!({ "bestaetigt": true, "geaendert": false }), &s));
     }
-    let (_, s) = senden(vec![schritt(if an { "StartStream" } else { "StopStream" }, Value::Null)], false)?;
-    let (ja, s) = bestaetigen(g, s, |s| s.live() == Some(an) && !s.stream_neu());
+    if an {
+        // Über den Start entscheidet ein Mensch am Host, und das dauert. Darauf wartet hier niemand.
+        let (pruefung, s) = live_bitten()?;
+        let laeuft = s.live() == Some(true);
+        let gefragt = pruefung.is_some();
+        return Ok(mit_stand(
+            json!({ "bestaetigt": laeuft, "geaendert": false, "gefragt": gefragt, "pruefung": pruefung }),
+            &s,
+        ));
+    }
+    let (_, s) = senden(vec![schritt("StopStream", Value::Null)], false)?;
+    let (ja, s) = bestaetigen(g, s, |s| s.live() == Some(false) && !s.stream_neu());
     Ok(mit_stand(json!({ "bestaetigt": ja, "geaendert": true }), &s))
 }
 

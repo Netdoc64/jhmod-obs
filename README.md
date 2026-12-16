@@ -15,7 +15,7 @@ OBS Studio steuern: Szenen, Quellen, Ton, Aufnahme und der Stream im Blick, für
 | Aufnahme mit ihren Marken an den Clipper geben | Knopf unter „Aufnahme“ | `obs_clipper` |
 | Stream beenden | Knopf, mit Nachfrage | `obs_stream` |
 | Eine Quelle weich bewegen, vergrößern, hüpfen lassen, auch mit Rückkehr an ihren Platz | – | `obs_bewegen` |
-| Stream starten | in OBS selbst | nein |
+| Stream starten | Knopf „Live gehen“ oder „Geh live“ sagen | `obs_stream` bittet darum, ein Mensch bestätigt jedes Mal |
 
 ## Einrichten
 
@@ -27,7 +27,7 @@ Du brauchst einen Host, der die Fähigkeit `leitung_obs` kennt. Ältere Hosts we
 
 ## Was es nicht tut
 
-- Es startet keinen Stream.
+- Es startet keinen Stream von sich aus. Der Host fragt jedes Mal einen Menschen. Ein älterer Host lehnt den Start ganz ab.
 - Es sieht weder Passwort noch Stream-Schlüssel noch Dateipfade und kein Bild deines Bildschirms.
 - Es fügt keine neuen Quellen hinzu und ändert keine Einstellungen von OBS.
 - Reißt die Verbindung ab, wiederholt es nichts von selbst.
