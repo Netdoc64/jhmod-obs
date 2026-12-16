@@ -283,6 +283,13 @@ pub fn senden(schritte: Vec<Value>, bildgenau: bool) -> Result<(Vec<Value>, Stan
     Ok((daten, Stand::aus(&v["stand"])))
 }
 
+/// Bittet den Host, live zu gehen. Er fragt einen Menschen und antwortet sofort: mit dem, was die Vorprüfung fand.
+pub fn live_bitten() -> Result<(Option<String>, Stand), Nein> {
+    let v = rufen(SENDEN, &json!({ "schritte": [schritt("StartStream", Value::Null)] }))?;
+    let pruefung = v["live"]["pruefung"].as_str().filter(|_| v["live"]["gefragt"] == true).map(str::to_string);
+    Ok((pruefung, Stand::aus(&v["stand"])))
+}
+
 /// Eine Quelle in einer Szene.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Quelle {

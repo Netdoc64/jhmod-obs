@@ -1,6 +1,6 @@
 [package]
 name = "jhmod-obs"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 publish = false
 description = "OBS Studio steuern: Szenen, Ton, Aufnahme und Stream im Blick, für Mensch und KI."
