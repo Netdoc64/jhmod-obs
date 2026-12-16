@@ -12,6 +12,7 @@ OBS Studio steuern: Szenen, Quellen, Ton, Aufnahme und der Stream im Blick, für
 | Mikrofon und Ton stumm schalten, Lautstärke | Knopf je Eingang (nur stumm) | `obs_quelle_setzen` |
 | Quellen zeigen und verbergen | „Quellen in dieser Szene“ | `obs_quelle_setzen` |
 | Aufnehmen, Stelle markieren, letzte Sekunden sichern | „Aufnahme“ | `obs_aufnahme`, `obs_marken` |
+| Aufnahme mit ihren Marken an den Clipper geben | Knopf unter „Aufnahme“ | `obs_clipper` |
 | Stream beenden | Knopf, mit Nachfrage | `obs_stream` |
 | Eine Quelle weich bewegen, vergrößern, hüpfen lassen | – | `obs_bewegen` |
 | Stream starten | in OBS selbst | nein |
@@ -36,6 +37,17 @@ Du brauchst einen Host, der die Fähigkeit `leitung_obs` kennt. Ältere Hosts we
 Kapitel schreibt OBS nur in Aufnahmen im Format Hybrid MP4. Deshalb führt das Modul eigene Marken mit der Zeit ab
 Aufnahmestart. Sie gelten für jedes Format und bleiben über einen Neustart. Startet jemand in OBS eine neue Aufnahme, während
 das Modul nicht hinsieht, erkennt es das erst, wenn die Zeit kleiner ist als bei der letzten Marke.
+
+## Aufnahme an den Clipper
+
+Der Knopf „An den Clipper geben“ erscheint nach einer fertigen Aufnahme. Der Host legt die Datei in den Clipper, legt dort ein
+Projekt an und reicht die Marken dieser Aufnahme als Vorschläge ein. Geschnitten wird nur im Clipper, und dort entscheidest du.
+Das Modul sieht dabei nur den Dateinamen, nie den Ordner.
+
+- Liegen Aufnahme und Clipper auf demselben Laufwerk, braucht das keinen zusätzlichen Platz. Löschst du die Aufnahme, gibt
+  Windows den Platz erst frei, wenn sie auch im Clipper gelöscht ist. Sonst entsteht eine Kopie.
+- Es geht nur mit Aufnahmen, die seit dem Start des Hosts beendet wurden.
+- Es braucht einen Host, der `kern_leitung_obs_clipper` kennt, und den installierten Clipper.
 
 ## Was hier liegt
 

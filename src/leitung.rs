@@ -9,6 +9,7 @@ use jhmod_modul::{json, werkzeug, Antwort, Map, Value};
 pub const STROM: &str = "leitung_obs";
 const STAND: &str = "kern_leitung_obs_stand";
 const SENDEN: &str = "kern_leitung_obs_senden";
+const CLIPPER: &str = "kern_leitung_obs_clipper";
 
 /// Feste Werte aus `daten/grenzen.json`.
 #[derive(Debug, Clone)]
@@ -96,6 +97,20 @@ fn rufen(name: &str, args: &Value) -> Result<Value, Nein> {
             "Den Stand lesen, nicht blind wiederholen.",
         )),
     }
+}
+
+/// Eine fertige Aufnahme, wie der Host sie nennt: Kennung und Dateiname, nie der Ordner.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Aufnahme {
+    pub kennung: String,
+    pub name: String,
+    /// `nein`, `laeuft`, `fertig` oder `fehler`
+    pub clipper: String,
+}
+
+/// Gibt eine Aufnahme an den Clipper. Der Host legt auch beim zweiten Mal nichts doppelt an.
+pub fn an_clipper(args: &Value) -> Result<Value, Nein> {
+    rufen(CLIPPER, args)
 }
 
 /// Der Stand von OBS, so wie der Host ihn liefert.
@@ -186,6 +201,13 @@ impl Stand {
     /// So lange lief der Stream beim letzten Stand. Der Host liest ihn alle paar Sekunden neu.
     pub fn stream_ms(&self) -> u64 {
         zahl(&self.daten["stream"]["outputDuration"])
+    }
+
+    /// Fertige Aufnahmen seit dem Start des Hosts, neueste zuerst. Ein älterer Host nennt keine.
+    pub fn aufnahmen(&self) -> Vec<Aufnahme> {
+        let t = |v: &Value, k: &str| v[k].as_str().unwrap_or_default().to_string();
+        let l = self.daten["aufnahmen"].as_array().into_iter().flatten();
+        l.map(|a| Aufnahme { kennung: t(a, "kennung"), name: t(a, "name"), clipper: t(a, "clipper") }).collect()
     }
 
     /// Wann der Stand gelesen wurde, Millisekunden seit 1970; 0: unbekannt.
