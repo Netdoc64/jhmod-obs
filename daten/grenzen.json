@@ -1,0 +1,18 @@
+{
+  "hinweis": "Grenzen und feste Werte des Moduls. schritteMax, argsMaxBytes und bilderMax folgen der Leitung des Hosts (64 Schritte, 16384 Bytes, 300 Bilder Wartezeit, 10 Sekunden je Bündel) und bleiben darunter. bestaetigenBilder und bestaetigenVersuche: so lange wartet das Modul, bis OBS eine Aufnahme oder einen Stream wirklich als gestartet oder gestoppt meldet. meldungTakte: so viele Takte (je 3 Sekunden) bleibt eine Meldung stehen.",
+  "schritteMax": 64,
+  "argsMaxBytes": 16000,
+  "bilderMax": 290,
+  "dauerMaxMs": 5000,
+  "dauerVorgabeMs": 600,
+  "huepfHoeheAnteil": 0.06,
+  "bestaetigenBilder": 15,
+  "bestaetigenVersuche": 4,
+  "szenenMitQuellen": 20,
+  "markenMax": 200,
+  "markeTextZeichen": 80,
+  "markenAnsicht": 8,
+  "markenAusgabe": 100,
+  "szenenAnsicht": 40,
+  "meldungTakte": 3
+}
