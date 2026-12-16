@@ -2,7 +2,7 @@
   "format": "jhmod-schnittstelle",
   "version": 1,
   "name": "obs/1",
-  "stand": "1.0",
+  "stand": "1.1",
   "titel": "OBS Studio",
   "zweck": "OBS Studio auf diesem Rechner steuern: Szenen, Quellen, Ton, Aufnahme. Einen Stream beenden, aber nicht starten.",
   "fehler": {
@@ -1472,6 +1472,82 @@
         }
       },
       "seit": "1.0"
+    },
+    "obs_clipper": {
+      "titel": "Aufnahme an den Clipper geben",
+      "wirkung": "aendert",
+      "folge": "Legt aus einer fertigen Aufnahme ein Projekt im Clipper an und reicht ihre Marken als Vorschläge ein. Die Datei bleibt auf diesem Rechner.",
+      "eingabe": {
+        "type": "object",
+        "properties": {
+          "aufnahme": {
+            "type": "string",
+            "description": "Dateiname der Aufnahme. Vorgabe: die letzte fertige."
+          },
+          "titel": {
+            "type": "string",
+            "description": "Titel des Projekts. Vorgabe: der Dateiname."
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "fertig",
+          "aufnahme",
+          "projekt",
+          "stellen",
+          "marken_fehler"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "true: es hat geklappt."
+          },
+          "fertig": {
+            "type": "boolean",
+            "description": "false: Die Aufnahme wird noch kopiert. Später denselben Ruf wiederholen; er legt nichts doppelt an."
+          },
+          "aufnahme": {
+            "type": "string",
+            "description": "Dateiname der Aufnahme."
+          },
+          "projekt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kennung des Projekts im Clipper, null solange nicht fertig."
+          },
+          "stellen": {
+            "type": "integer",
+            "description": "So viele Stellen liegen dort als Vorschlag. Marken dicht beieinander werden eine."
+          },
+          "marken_fehler": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Das Projekt steht, aber die Marken kamen nicht an: warum."
+          }
+        }
+      },
+      "fehler": {
+        "aufnahme_unbekannt": "Diese Aufnahme gibt es nicht, oder es gibt noch keine."
+      },
+      "beispiel": {
+        "eingabe": {},
+        "ausgabe": {
+          "ok": true,
+          "fertig": true,
+          "aufnahme": "Aufnahme 1.mkv",
+          "projekt": "spiel",
+          "stellen": 1,
+          "marken_fehler": null
+        }
+      },
+      "seit": "1.1"
     },
     "obs_stream": {
       "titel": "Stream beenden",

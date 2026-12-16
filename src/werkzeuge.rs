@@ -6,7 +6,7 @@
 use jhmod_modul::{json, Value};
 
 use crate::bewegung::{planen, Art, Lage, Leinwand, Platz, Wen};
-use crate::leitung::{nein, quellen, quellen_aus, schritt, senden, zahl, Grenzen, Nein, Quelle, Stand};
+use crate::leitung::{an_clipper, nein, quellen, quellen_aus, schritt, senden, zahl, Grenzen, Nein, Quelle, Stand};
 use crate::marken::{Buch, Marke};
 
 /// Verarbeitet einen Ruf: Name und Argumente hinein, `{ok:…}` heraus.
@@ -18,6 +18,7 @@ pub fn rufen(g: &Grenzen, name: &str, args: &Value) -> Value {
         "obs_szene_setzen" => szene_setzen(args),
         "obs_quelle_setzen" => quelle_setzen(args),
         "obs_aufnahme" => aufnahme(g, args),
+        "obs_clipper" => clipper(args),
         "obs_stream" => stream(g, args),
         "obs_bewegen" => bewegen(g, args),
         _ => Err(nein("werkzeug_unbekannt", "Dieses Werkzeug bietet das Modul nicht an.", "")),
@@ -281,6 +282,42 @@ fn aufnahme(g: &Grenzen, args: &Value) -> Result<Value, Nein> {
         }
         _ => Err(angabe("tat ist start, stopp, marke oder wiederholung.")),
     }
+}
+
+/// Braucht kein laufendes OBS: die Aufnahme liegt schon auf der Platte. Der Host kennt sie trotzdem nur aus dem Stand.
+fn clipper(args: &Value) -> Result<Value, Nein> {
+    let s = verbunden()?;
+    let da = s.aufnahmen();
+    let gesucht = text(args, "aufnahme");
+    let a = match gesucht {
+        Some(n) => da.iter().find(|a| a.name == n),
+        None => da.first(),
+    };
+    let a = a.ok_or_else(|| {
+        let namen: Vec<&str> = da.iter().map(|a| a.name.as_str()).collect();
+        nein(
+            "aufnahme_unbekannt",
+            if gesucht.is_some() { "Diese Aufnahme gibt es nicht." } else { "Es gibt noch keine fertige Aufnahme." },
+            match namen.is_empty() {
+                true => {
+                    "Zuerst eine Aufnahme starten und beenden. Ältere legt ein Mensch selbst in den Clipper.".into()
+                }
+                false => format!("Vorhanden: {}.", namen.join(", ")),
+            },
+        )
+    })?;
+    let b = Buch::laden();
+    let marken: Vec<Value> = b.zu_datei(&a.name).map(|m| json!({ "ms": m.ms, "text": m.text })).collect();
+    let mut ruf = json!({ "aufnahme": a.kennung, "marken": marken });
+    if let Some(t) = text(args, "titel") {
+        ruf["titel"] = json!(t);
+    }
+    let v = an_clipper(&ruf)?;
+    // Das Projekt steht auch dann, wenn nur die Marken nicht ankamen. Der Grund gehört trotzdem gesagt.
+    let f = &v["marken_fehler"];
+    Ok(json!({ "ok": true, "fertig": v["zustand"] == "fertig", "aufnahme": a.name, "projekt": v["projekt"].as_str(),
+        "stellen": zahl(&v["kandidaten"]),
+        "marken_fehler": f["message"].as_str().map(|m| format!("{m} {}", f["next"].as_str().unwrap_or_default())) }))
 }
 
 fn stream(g: &Grenzen, args: &Value) -> Result<Value, Nein> {

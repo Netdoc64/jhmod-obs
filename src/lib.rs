@@ -93,7 +93,11 @@ impl Obs {
     /// Ein Klick geht denselben Weg wie ein Ruf der KI.
     fn tun(&mut self, werkzeug: &str, args: Value, gelungen: &str) {
         let a = werkzeuge::rufen(&self.g, werkzeug, &args);
-        self.meldung = Some(if a["ok"] == true {
+        self.meldung = Some(if a["ok"] == true && a["fertig"] == false {
+            (Ton::Info, "Die Aufnahme wird gerade in den Clipper gelegt. Das kann bei langen Aufnahmen dauern.".into())
+        } else if let (true, Some(f)) = (a["ok"] == true, a["marken_fehler"].as_str()) {
+            (Ton::Warnung, format!("Die Aufnahme liegt im Clipper, aber ohne deine Marken: {f}"))
+        } else if a["ok"] == true {
             match a["bestaetigt"] == false {
                 true => (
                     Ton::Warnung,
@@ -117,6 +121,11 @@ impl Obs {
                 "obs_aufnahme",
                 json!({ "tat": "stopp" }),
                 "Die Aufnahme ist beendet und liegt im Ordner, der in OBS eingestellt ist.",
+            ),
+            "clipper" => self.tun(
+                "obs_clipper",
+                json!({}),
+                "Die Aufnahme liegt als Projekt im Clipper. Deine Marken stehen dort als Vorschläge.",
             ),
             "wiederholung" => {
                 self.tun("obs_aufnahme", json!({ "tat": "wiederholung" }), "Die letzten Sekunden sind gesichert.")
@@ -242,6 +251,19 @@ impl Obs {
                 .hilfe("Geht, wenn in OBS der Wiederholungspuffer eingeschaltet ist und läuft."),
         );
         let mut kinder = Vec::new();
+        if let Some(a) = s.aufnahmen().first().filter(|_| !an) {
+            let satz = match a.clipper.as_str() {
+                "fertig" => "Im Clipper",
+                "laeuft" => "Wird in den Clipper gelegt",
+                _ => {
+                    k.push(knopf("clipper", "An den Clipper geben").hilfe(
+                        "Legt aus der letzten Aufnahme ein Clipper-Projekt an. Die Datei bleibt auf diesem Rechner.",
+                    ));
+                    "Letzte Aufnahme"
+                }
+            };
+            kinder.push(text(format!("{satz}: {}", kurz(&a.name)), Ton::Gedaempft));
+        }
         if an {
             let mut f = feld("text", "Was passiert gerade? (freiwillig)", Feldtyp::Text, json!(""));
             f.hilfe = Some("Merkt die jetzige Stelle der Aufnahme.".into());

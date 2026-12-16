@@ -2,11 +2,11 @@
   "format": "jhmod-paket",
   "version": 1,
   "id": "obs",
-  "fassung": "0.1.0",
+  "fassung": "0.2.0",
   "abi": 5,
   "titel": "OBS Studio",
-  "beschreibung": "OBS Studio steuern: Szenen wechseln, Quellen zeigen und bewegen, Ton stumm schalten, Aufnahmen starten und Marken setzen. Zeigt groß, ob gerade gestreamt oder aufgenommen wird. Einen Stream startet es nicht.",
-  "werkzeuge": ["kern_leitung_obs_stand", "kern_leitung_obs_senden"],
+  "beschreibung": "OBS Studio steuern: Szenen wechseln, Quellen zeigen und bewegen, Ton stumm schalten, Aufnahmen starten, Marken setzen und fertige Aufnahmen an den Clipper geben. Zeigt groß, ob gerade gestreamt oder aufgenommen wird. Einen Stream startet es nicht.",
+  "werkzeuge": ["kern_leitung_obs_stand", "kern_leitung_obs_senden", "kern_leitung_obs_clipper"],
   "origins": [],
   "stufe": "sandbox",
   "faehigkeiten": ["leitung_obs"],
@@ -18,12 +18,13 @@
     "obs_szene_setzen",
     "obs_quelle_setzen",
     "obs_aufnahme",
+    "obs_clipper",
     "obs_stream",
     "obs_bewegen"
   ],
   "job": { "klasse": "lang" },
   "ki": {
-    "wann": "OBS Studio auf diesem Rechner: Szene wechseln, Quelle zeigen oder bewegen, Mikro stumm, aufnehmen, Marke setzen, Stream beenden.",
+    "wann": "OBS Studio auf diesem Rechner: Szene wechseln, Quelle zeigen oder bewegen, Mikro stumm, aufnehmen, Marke setzen, Aufnahme zum Clipper, Stream beenden.",
     "anleitung": "ki.md",
     "werkzeuge": [
       "obs_stand",
@@ -32,6 +33,7 @@
       "obs_szene_setzen",
       "obs_quelle_setzen",
       "obs_aufnahme",
+      "obs_clipper",
       "obs_stream",
       "obs_bewegen"
     ]

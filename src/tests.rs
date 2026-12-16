@@ -28,6 +28,11 @@ struct Puppe {
     kamera: Vec<(i64, &'static str, bool, bool)>,
     lage: Value,
     hybrid: bool,
+    /// Fertige Aufnahmen, neueste zuerst: Name und Stand im Clipper.
+    fertig: Vec<(String, &'static str)>,
+    /// Was der Clipper antwortet, und was er bekam.
+    clipper: Value,
+    clipper_rufe: Vec<Value>,
     gesehen: Vec<Value>,
     ungewiss: bool,
 }
@@ -54,6 +59,9 @@ impl Default for Puppe {
                 "sourceWidth": 1280.0, "sourceHeight": 720.0, "alignment": 5, "boundsType": "OBS_BOUNDS_NONE",
                 "cropLeft": 0, "cropRight": 0, "cropTop": 0, "cropBottom": 0 }),
             hybrid: false,
+            fertig: Vec::new(),
+            clipper: json!({ "ok": true, "ergebnis": { "zustand": "fertig", "projekt": "spiel", "quelle": "a.mkv", "kandidaten": 1 } }),
+            clipper_rufe: Vec::new(),
             gesehen: Vec::new(),
             ungewiss: false,
         }
@@ -95,6 +103,8 @@ impl Puppe {
             "stream": { "outputActive": self.live, "outputReconnecting": false, "outputDuration": if self.live { 760_000 } else { 0 },
                 "outputSkippedFrames": 0, "outputTotalFrames": 0 },
             "aufnahme": { "outputActive": self.auf, "outputPaused": false, "outputDuration": if self.auf { self.aufnahme_ms } else { 0 } },
+            "aufnahmen": self.fertig.iter().enumerate().map(|(i, (n, c))| json!({ "kennung": format!("r{}", self.fertig.len() - i),
+                "name": n, "clipper": c })).collect::<Vec<_>>(),
             "ton": ton } })
     }
 
@@ -182,6 +192,10 @@ impl Puppe {
         }
         if self.traege == 0 {
             if let Some((l, a)) = self.wunsch.take() {
+                if self.auf && !a {
+                    let n = self.fertig.len() + 1;
+                    self.fertig.insert(0, (format!("Aufnahme {n}.mkv"), "nein"));
+                }
                 (self.live, self.auf) = (l, a);
             }
         }
@@ -202,6 +216,10 @@ fn obs(p: Puppe) -> (Obs, Rc<RefCell<Puppe>>) {
         match name {
             "kern_leitung_obs_stand" => json!({ "ok": true, "ergebnis": p.stand() }),
             "kern_leitung_obs_senden" => p.senden(args),
+            "kern_leitung_obs_clipper" => {
+                p.clipper_rufe.push(args.clone());
+                p.clipper.clone()
+            }
             n => panic!("unbekanntes Werkzeug {n}"),
         }
     });
@@ -734,6 +752,9 @@ fn die_schnittstelle_beschreibt_die_echten_antworten() {
         if name == "obs_marken" {
             ruf(&mut m, "obs_aufnahme", json!({ "tat": "marke", "text": "Tor" }));
         }
+        if name == "obs_clipper" {
+            ruf(&mut m, "obs_aufnahme", json!({ "tat": "stopp" }));
+        }
         let echt = ruf(&mut m, name, d["beispiel"]["eingabe"].clone());
         if drucken {
             println!("BEISPIEL {}", json!({ "name": name, "antwort": echt }));
@@ -747,4 +768,79 @@ fn die_schnittstelle_beschreibt_die_echten_antworten() {
 fn ein_schritt_ohne_daten_nennt_kein_leeres_feld() {
     assert_eq!(schritt("StartRecord", Value::Null), json!({ "befehl": "StartRecord" }));
     assert_eq!(schritt("StartRecord", json!({})), json!({ "befehl": "StartRecord" }));
+}
+
+#[test]
+fn aufnahme_geht_mit_ihren_marken_an_den_clipper() {
+    let (mut m, p) = obs(Puppe::default());
+    assert_eq!(ruf(&mut m, "obs_clipper", json!({}))["code"], "aufnahme_unbekannt");
+    assert!(!m.ansicht().wert().to_string().contains("An den Clipper"));
+    for (ms, t) in [(60_000, "Tor"), (90_000, "")] {
+        if ms == 60_000 {
+            ruf(&mut m, "obs_aufnahme", json!({ "tat": "start" }));
+        }
+        p.borrow_mut().aufnahme_ms = ms;
+        assert_eq!(ruf(&mut m, "obs_aufnahme", json!({ "tat": "marke", "text": t }))["ok"], true);
+    }
+    ruf(&mut m, "obs_aufnahme", json!({ "tat": "stopp" }));
+    ereignis_wie_host(&mut m, json!({ "art": "takt" }));
+    let an = knopf_id(&m, "An den Clipper geben");
+    let a = klick(&mut m, &an);
+    assert!(a.contains("liegt als Projekt im Clipper"), "{a}");
+    let marken = json!([{ "ms": 60_000, "text": "Tor" }, { "ms": 90_000, "text": "" }]);
+    assert_eq!(p.borrow().clipper_rufe, [json!({ "aufnahme": "r1", "marken": marken })]);
+
+    // Die nächste Aufnahme hat keine Marken und bekommt auch nicht die alten.
+    ruf(&mut m, "obs_aufnahme", json!({ "tat": "start" }));
+    ruf(&mut m, "obs_aufnahme", json!({ "tat": "stopp" }));
+    let v = ruf(&mut m, "obs_clipper", json!({ "titel": "Zwei" }));
+    assert_eq!((&v["fertig"], &v["projekt"]), (&json!(true), &json!("spiel")));
+    assert_eq!(p.borrow().clipper_rufe[1], json!({ "aufnahme": "r2", "titel": "Zwei", "marken": [] }));
+    // Die erste ist über ihren Namen weiter da, mit ihren Marken.
+    ruf(&mut m, "obs_clipper", json!({ "aufnahme": "Aufnahme 1.mkv" }));
+    assert_eq!(p.borrow().clipper_rufe[2]["marken"], marken);
+    let v = ruf(&mut m, "obs_clipper", json!({ "aufnahme": "fremd.mkv" }));
+    assert!(v["next"].as_str().unwrap().contains("Aufnahme 2.mkv"), "{v}");
+}
+
+#[test]
+fn datei_kommt_spaeter_oder_gar_nicht() {
+    let (mut m, p) = obs(Puppe { auf: true, aufnahme_ms: 5_000, ..Default::default() });
+    ruf(&mut m, "obs_aufnahme", json!({ "tat": "marke" }));
+    // OBS meldet erst das Ende, dann die Datei.
+    p.borrow_mut().auf = false;
+    ereignis_wie_host(&mut m, json!({ "art": "takt" }));
+    p.borrow_mut().fertig = vec![("A.mkv".into(), "nein")];
+    ereignis_wie_host(&mut m, json!({ "art": "takt" }));
+    ruf(&mut m, "obs_clipper", json!({}));
+    assert_eq!(p.borrow().clipper_rufe[0]["marken"][0]["ms"], 5_000);
+    // Hier nennt sie niemand, und die nächste Aufnahme beginnt: deren Datei erbt die Marke nicht.
+    p.borrow_mut().auf = true;
+    ruf(&mut m, "obs_aufnahme", json!({ "tat": "marke" }));
+    for auf in [false, true, false] {
+        p.borrow_mut().auf = auf;
+        ereignis_wie_host(&mut m, json!({ "art": "takt" }));
+    }
+    p.borrow_mut().fertig.insert(0, ("C.mkv".into(), "nein"));
+    ruf(&mut m, "obs_clipper", json!({}));
+    assert_eq!(p.borrow().clipper_rufe[1]["marken"], json!([]));
+}
+
+#[test]
+fn clipper_sagt_was_fehlt() {
+    let da = || vec![("A.mkv".to_string(), "nein")];
+    let (mut m, p) = obs(Puppe { fertig: da(), ..Default::default() });
+    p.borrow_mut().clipper = json!({ "ok": true, "ergebnis": { "zustand": "laeuft" } });
+    assert!(klick(&mut m, "clipper").contains("wird gerade in den Clipper gelegt"));
+    p.borrow_mut().clipper = json!({ "ok": false, "code": "clipper_werk_fehlt", "message": "Der Clipper fehlt.", "next": "Ein Mensch installiert ihn." });
+    assert!(klick(&mut m, "clipper").contains("Der Clipper fehlt. Ein Mensch installiert ihn."));
+    p.borrow_mut().clipper = json!({ "ok": true, "ergebnis": { "zustand": "fertig", "projekt": "a", "kandidaten": 0,
+        "marken_fehler": { "code": "x", "message": "Kein Recht.", "next": "Ein Mensch gibt es." } } });
+    assert!(klick(&mut m, "clipper").contains("ohne deine Marken: Kein Recht."));
+    for (stand, satz) in [("laeuft", "Wird in den Clipper gelegt: A.mkv"), ("fertig", "Im Clipper: A.mkv")] {
+        p.borrow_mut().fertig[0].1 = stand;
+        ereignis_wie_host(&mut m, json!({ "art": "takt" }));
+        let a = m.ansicht().wert().to_string();
+        assert!(a.contains(satz) && !a.contains("An den Clipper geben"), "{a}");
+    }
 }
