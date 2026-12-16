@@ -926,3 +926,10 @@ fn jede_bahn_passt_in_die_grenzen() {
         }
     }
 }
+
+/// Das Manifest zeigt der Host an, Cargo.toml baut: Beide müssen dieselbe Fassung nennen.
+#[test]
+fn manifest_und_cargo_nennen_dieselbe_fassung() {
+    let manifest = serde_aus(include_str!("../jhmod.json"));
+    assert_eq!(manifest["fassung"], env!("CARGO_PKG_VERSION"));
+}
