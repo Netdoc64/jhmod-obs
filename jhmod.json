@@ -1,0 +1,40 @@
+{
+  "format": "jhmod-paket",
+  "version": 1,
+  "id": "obs",
+  "fassung": "0.1.0",
+  "abi": 5,
+  "titel": "OBS Studio",
+  "beschreibung": "OBS Studio steuern: Szenen wechseln, Quellen zeigen und bewegen, Ton stumm schalten, Aufnahmen starten und Marken setzen. Zeigt groß, ob gerade gestreamt oder aufgenommen wird. Einen Stream startet es nicht.",
+  "werkzeuge": ["kern_leitung_obs_stand", "kern_leitung_obs_senden"],
+  "origins": [],
+  "stufe": "sandbox",
+  "faehigkeiten": ["leitung_obs"],
+  "bedarf": { "arbeitsspeicher_mb": 16, "platte_mb": 1, "cpu_kerne": 0, "netz_mb_tag": 0 },
+  "bietet": [
+    "obs_stand",
+    "obs_szenen",
+    "obs_marken",
+    "obs_szene_setzen",
+    "obs_quelle_setzen",
+    "obs_aufnahme",
+    "obs_stream",
+    "obs_bewegen"
+  ],
+  "job": { "klasse": "lang" },
+  "ki": {
+    "wann": "OBS Studio auf diesem Rechner: Szene wechseln, Quelle zeigen oder bewegen, Mikro stumm, aufnehmen, Marke setzen, Stream beenden.",
+    "anleitung": "ki.md",
+    "werkzeuge": [
+      "obs_stand",
+      "obs_szenen",
+      "obs_marken",
+      "obs_szene_setzen",
+      "obs_quelle_setzen",
+      "obs_aufnahme",
+      "obs_stream",
+      "obs_bewegen"
+    ]
+  },
+  "fernbedienung": { "arten": ["text", "knopf", "gruppe", "kachel", "formular"] }
+}

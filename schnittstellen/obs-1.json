@@ -1,0 +1,2053 @@
+{
+  "format": "jhmod-schnittstelle",
+  "version": 1,
+  "name": "obs/1",
+  "stand": "1.0",
+  "titel": "OBS Studio",
+  "zweck": "OBS Studio auf diesem Rechner steuern: Szenen, Quellen, Ton, Aufnahme. Einen Stream beenden, aber nicht starten.",
+  "fehler": {
+    "host_fehler": "Der Host hat nicht geantwortet. Den Stand lesen, nicht blind wiederholen.",
+    "kern_leitung_getrennt": "OBS läuft nicht oder sein WebSocket-Server ist aus.",
+    "kern_leitung_verbindet": "Die Verbindung wird gerade aufgebaut. Gleich noch einmal fragen.",
+    "kern_leitung_passwort_fehlt": "Ein Mensch muss das Passwort von OBS am Host eintragen.",
+    "kern_leitung_passwort": "OBS nimmt das Passwort nicht an. Ein Mensch prüft es.",
+    "kern_leitung_schritt": "OBS hat einen Schritt abgelehnt. Der Satz nennt den Grund und was davor schon lief.",
+    "kern_leitung_ungewiss": "Die Verbindung riss ab; ob der Befehl ankam, ist unbekannt. Erst den Stand lesen.",
+    "kern_leitung_beschaeftigt": "Es laufen schon mehrere Befehle. Kurz warten.",
+    "kern_leitung_zu_gross": "Die Antwort war zu groß. Eine Szene je Ruf lesen."
+  },
+  "werkzeuge": {
+    "obs_stand": {
+      "titel": "Nachsehen, was in OBS läuft",
+      "wirkung": "liest",
+      "folge": "Sagt, welche Szene läuft und ob gestreamt oder aufgenommen wird. Ändert nichts.",
+      "eingabe": {
+        "type": "object",
+        "properties": {}
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "stand"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "true: es hat geklappt."
+          },
+          "stand": {
+            "type": "object",
+            "description": "Der Stand von OBS nach diesem Ruf.",
+            "required": [
+              "verbunden",
+              "obs",
+              "szene",
+              "vorschau",
+              "stream",
+              "aufnahme",
+              "ton",
+              "unbekannt",
+              "gemessen_ms",
+              "warum"
+            ],
+            "properties": {
+              "verbunden": {
+                "type": "boolean",
+                "description": "false: OBS ist nicht erreichbar, alles andere ist dann unbekannt."
+              },
+              "obs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Fassung von OBS."
+              },
+              "szene": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Die Szene, die gerade läuft."
+              },
+              "vorschau": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Szene in der Vorschau, nur im Studiomodus."
+              },
+              "stream": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: OBS hat es nicht gemeldet. Das heißt nicht, dass kein Stream läuft.",
+                "required": [
+                  "laeuft",
+                  "verbindetNeu",
+                  "dauer_ms",
+                  "verlorenProzent"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "verbindetNeu": {
+                    "type": "boolean",
+                    "description": "OBS hat die Verbindung verloren und baut sie neu auf."
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  },
+                  "verlorenProzent": {
+                    "type": "number",
+                    "description": "Anteil der verlorenen Bilder."
+                  }
+                }
+              },
+              "aufnahme": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "required": [
+                  "laeuft",
+                  "pause",
+                  "dauer_ms"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "pause": {
+                    "type": "boolean"
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "ton": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "stumm"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name des Eingangs in OBS."
+                    },
+                    "stumm": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "null: unbekannt."
+                    }
+                  }
+                }
+              },
+              "unbekannt": {
+                "type": "array",
+                "description": "Was OBS nicht gemeldet hat: szenen, stream, aufnahme, ton.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "gemessen_ms": {
+                "type": "integer",
+                "description": "Wann der Stand gelesen wurde, Millisekunden seit 1970."
+              },
+              "warum": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Warum OBS nicht verbunden ist.",
+                "required": [
+                  "code",
+                  "message",
+                  "next"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "string",
+                    "description": "Was ein Mensch tun kann."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {},
+      "beispiel": {
+        "eingabe": {},
+        "ausgabe": {
+          "ok": true,
+          "stand": {
+            "aufnahme": {
+              "dauer_ms": 60000,
+              "laeuft": true,
+              "pause": false
+            },
+            "gemessen_ms": 1800000000000,
+            "obs": "31.0.0",
+            "stream": {
+              "dauer_ms": 0,
+              "laeuft": false,
+              "verbindetNeu": false,
+              "verlorenProzent": 0.0
+            },
+            "szene": "Spiel",
+            "ton": [
+              {
+                "name": "Desktop-Audio",
+                "stumm": false
+              },
+              {
+                "name": "Mikrofon",
+                "stumm": false
+              }
+            ],
+            "unbekannt": [],
+            "verbunden": true,
+            "vorschau": null,
+            "warum": null
+          }
+        }
+      },
+      "seit": "1.0"
+    },
+    "obs_szenen": {
+      "titel": "Szenen und Quellen lesen",
+      "wirkung": "liest",
+      "folge": "Nennt die Szenen und was darin liegt. Ändert nichts.",
+      "eingabe": {
+        "type": "object",
+        "properties": {
+          "szene": {
+            "type": "string",
+            "description": "Nur diese Szene."
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "szenen",
+          "stand"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "true: es hat geklappt."
+          },
+          "szenen": {
+            "type": "array",
+            "description": "Oben in OBS zuerst.",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "quellen"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "quellen": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "Oben in OBS zuerst. null: nicht gelesen, dann einzeln mit szene fragen.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "kennung",
+                      "name",
+                      "sichtbar",
+                      "gesperrt",
+                      "gruppe"
+                    ],
+                    "properties": {
+                      "kennung": {
+                        "type": "integer",
+                        "description": "Nummer der Quelle in dieser Szene."
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "sichtbar": {
+                        "type": "boolean"
+                      },
+                      "gesperrt": {
+                        "type": "boolean",
+                        "description": "In OBS mit dem Schloss festgestellt."
+                      },
+                      "gruppe": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "stand": {
+            "type": "object",
+            "description": "Der Stand von OBS nach diesem Ruf.",
+            "required": [
+              "verbunden",
+              "obs",
+              "szene",
+              "vorschau",
+              "stream",
+              "aufnahme",
+              "ton",
+              "unbekannt",
+              "gemessen_ms",
+              "warum"
+            ],
+            "properties": {
+              "verbunden": {
+                "type": "boolean",
+                "description": "false: OBS ist nicht erreichbar, alles andere ist dann unbekannt."
+              },
+              "obs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Fassung von OBS."
+              },
+              "szene": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Die Szene, die gerade läuft."
+              },
+              "vorschau": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Szene in der Vorschau, nur im Studiomodus."
+              },
+              "stream": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: OBS hat es nicht gemeldet. Das heißt nicht, dass kein Stream läuft.",
+                "required": [
+                  "laeuft",
+                  "verbindetNeu",
+                  "dauer_ms",
+                  "verlorenProzent"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "verbindetNeu": {
+                    "type": "boolean",
+                    "description": "OBS hat die Verbindung verloren und baut sie neu auf."
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  },
+                  "verlorenProzent": {
+                    "type": "number",
+                    "description": "Anteil der verlorenen Bilder."
+                  }
+                }
+              },
+              "aufnahme": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "required": [
+                  "laeuft",
+                  "pause",
+                  "dauer_ms"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "pause": {
+                    "type": "boolean"
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "ton": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "stumm"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name des Eingangs in OBS."
+                    },
+                    "stumm": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "null: unbekannt."
+                    }
+                  }
+                }
+              },
+              "unbekannt": {
+                "type": "array",
+                "description": "Was OBS nicht gemeldet hat: szenen, stream, aufnahme, ton.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "gemessen_ms": {
+                "type": "integer",
+                "description": "Wann der Stand gelesen wurde, Millisekunden seit 1970."
+              },
+              "warum": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Warum OBS nicht verbunden ist.",
+                "required": [
+                  "code",
+                  "message",
+                  "next"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "string",
+                    "description": "Was ein Mensch tun kann."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {
+        "szene_unbekannt": "Diese Szene gibt es in OBS nicht."
+      },
+      "beispiel": {
+        "eingabe": {
+          "szene": "Spiel"
+        },
+        "ausgabe": {
+          "ok": true,
+          "stand": {
+            "aufnahme": {
+              "dauer_ms": 60000,
+              "laeuft": true,
+              "pause": false
+            },
+            "gemessen_ms": 1800000000000,
+            "obs": "31.0.0",
+            "stream": {
+              "dauer_ms": 0,
+              "laeuft": false,
+              "verbindetNeu": false,
+              "verlorenProzent": 0.0
+            },
+            "szene": "Spiel",
+            "ton": [
+              {
+                "name": "Desktop-Audio",
+                "stumm": false
+              },
+              {
+                "name": "Mikrofon",
+                "stumm": false
+              }
+            ],
+            "unbekannt": [],
+            "verbunden": true,
+            "vorschau": null,
+            "warum": null
+          },
+          "szenen": [
+            {
+              "name": "Spiel",
+              "quellen": [
+                {
+                  "gesperrt": false,
+                  "gruppe": false,
+                  "kennung": 4,
+                  "name": "Logo",
+                  "sichtbar": true
+                },
+                {
+                  "gesperrt": false,
+                  "gruppe": false,
+                  "kennung": 3,
+                  "name": "Logo",
+                  "sichtbar": false
+                },
+                {
+                  "gesperrt": false,
+                  "gruppe": false,
+                  "kennung": 2,
+                  "name": "Kamera",
+                  "sichtbar": true
+                },
+                {
+                  "gesperrt": true,
+                  "gruppe": false,
+                  "kennung": 1,
+                  "name": "Hintergrund",
+                  "sichtbar": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "seit": "1.0"
+    },
+    "obs_marken": {
+      "titel": "Marken lesen",
+      "wirkung": "liest",
+      "folge": "Liest die markierten Stellen deiner Aufnahmen. Ändert nichts.",
+      "eingabe": {
+        "type": "object",
+        "properties": {
+          "nach": {
+            "type": "integer",
+            "description": "Nur Marken nach dieser Nummer; nimm nach aus der letzten Antwort. Vorgabe 0.",
+            "minimum": 0
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "marken",
+          "nach",
+          "letzte"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "true: es hat geklappt."
+          },
+          "marken": {
+            "type": "array",
+            "description": "Älteste zuerst, höchstens 100.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "aufnahme",
+                "ms",
+                "text",
+                "zeit_ms"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "Laufende Nummer, bleibt über Neustarts."
+                },
+                "aufnahme": {
+                  "type": "integer",
+                  "description": "Zählt die Aufnahmen; gleiche Zahl, gleiche Aufnahme."
+                },
+                "ms": {
+                  "type": "integer",
+                  "description": "Zeit ab Start der Aufnahme."
+                },
+                "text": {
+                  "type": "string"
+                },
+                "zeit_ms": {
+                  "type": "integer",
+                  "description": "Millisekunden seit 1970, 0: unbekannt."
+                }
+              }
+            }
+          },
+          "nach": {
+            "type": "integer",
+            "description": "Beim nächsten Ruf als nach mitgeben."
+          },
+          "letzte": {
+            "type": "integer",
+            "description": "Nummer der neuesten Marke."
+          }
+        }
+      },
+      "fehler": {},
+      "beispiel": {
+        "eingabe": {
+          "nach": 0
+        },
+        "ausgabe": {
+          "letzte": 1,
+          "marken": [
+            {
+              "aufnahme": 1,
+              "id": 1,
+              "ms": 60000,
+              "text": "Tor",
+              "zeit_ms": 1800000000000
+            }
+          ],
+          "nach": 1,
+          "ok": true
+        }
+      },
+      "seit": "1.0"
+    },
+    "obs_szene_setzen": {
+      "titel": "Szene wechseln",
+      "wirkung": "aendert",
+      "folge": "Wechselt in OBS die Szene. Läuft ein Stream, sehen es die Zuschauer sofort.",
+      "eingabe": {
+        "type": "object",
+        "required": [
+          "szene"
+        ],
+        "properties": {
+          "szene": {
+            "type": "string",
+            "description": "Name der Szene."
+          },
+          "ziel": {
+            "type": "string",
+            "description": "Vorgabe programm. vorschau geht nur im Studiomodus von OBS.",
+            "enum": [
+              "programm",
+              "vorschau"
+            ]
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "stand"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "true: es hat geklappt."
+          },
+          "stand": {
+            "type": "object",
+            "description": "Der Stand von OBS nach diesem Ruf.",
+            "required": [
+              "verbunden",
+              "obs",
+              "szene",
+              "vorschau",
+              "stream",
+              "aufnahme",
+              "ton",
+              "unbekannt",
+              "gemessen_ms",
+              "warum"
+            ],
+            "properties": {
+              "verbunden": {
+                "type": "boolean",
+                "description": "false: OBS ist nicht erreichbar, alles andere ist dann unbekannt."
+              },
+              "obs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Fassung von OBS."
+              },
+              "szene": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Die Szene, die gerade läuft."
+              },
+              "vorschau": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Szene in der Vorschau, nur im Studiomodus."
+              },
+              "stream": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: OBS hat es nicht gemeldet. Das heißt nicht, dass kein Stream läuft.",
+                "required": [
+                  "laeuft",
+                  "verbindetNeu",
+                  "dauer_ms",
+                  "verlorenProzent"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "verbindetNeu": {
+                    "type": "boolean",
+                    "description": "OBS hat die Verbindung verloren und baut sie neu auf."
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  },
+                  "verlorenProzent": {
+                    "type": "number",
+                    "description": "Anteil der verlorenen Bilder."
+                  }
+                }
+              },
+              "aufnahme": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "required": [
+                  "laeuft",
+                  "pause",
+                  "dauer_ms"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "pause": {
+                    "type": "boolean"
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "ton": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "stumm"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name des Eingangs in OBS."
+                    },
+                    "stumm": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "null: unbekannt."
+                    }
+                  }
+                }
+              },
+              "unbekannt": {
+                "type": "array",
+                "description": "Was OBS nicht gemeldet hat: szenen, stream, aufnahme, ton.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "gemessen_ms": {
+                "type": "integer",
+                "description": "Wann der Stand gelesen wurde, Millisekunden seit 1970."
+              },
+              "warum": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Warum OBS nicht verbunden ist.",
+                "required": [
+                  "code",
+                  "message",
+                  "next"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "string",
+                    "description": "Was ein Mensch tun kann."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {
+        "szene_unbekannt": "Diese Szene gibt es in OBS nicht.",
+        "angabe_ungueltig": "Eine Angabe fehlt oder hat die falsche Form."
+      },
+      "beispiel": {
+        "eingabe": {
+          "szene": "Danke"
+        },
+        "ausgabe": {
+          "ok": true,
+          "stand": {
+            "aufnahme": {
+              "dauer_ms": 60000,
+              "laeuft": true,
+              "pause": false
+            },
+            "gemessen_ms": 1800000000000,
+            "obs": "31.0.0",
+            "stream": {
+              "dauer_ms": 0,
+              "laeuft": false,
+              "verbindetNeu": false,
+              "verlorenProzent": 0.0
+            },
+            "szene": "Danke",
+            "ton": [
+              {
+                "name": "Desktop-Audio",
+                "stumm": false
+              },
+              {
+                "name": "Mikrofon",
+                "stumm": false
+              }
+            ],
+            "unbekannt": [],
+            "verbunden": true,
+            "vorschau": null,
+            "warum": null
+          }
+        }
+      },
+      "seit": "1.0"
+    },
+    "obs_quelle_setzen": {
+      "titel": "Quelle oder Ton ändern",
+      "wirkung": "aendert",
+      "folge": "Zeigt oder verbirgt eine Quelle, schaltet sie stumm oder stellt ihre Lautstärke. Läuft ein Stream, sehen es die Zuschauer sofort.",
+      "eingabe": {
+        "type": "object",
+        "properties": {
+          "quelle": {
+            "type": "string",
+            "description": "Name der Quelle oder des Toneingangs."
+          },
+          "kennung": {
+            "type": "integer",
+            "description": "Nummer der Quelle aus obs_szenen, wenn ein Name mehrmals vorkommt."
+          },
+          "szene": {
+            "type": "string",
+            "description": "Name der Szene. Fehlt er, gilt die laufende."
+          },
+          "sichtbar": {
+            "type": "boolean",
+            "description": "true zeigt, false verbirgt."
+          },
+          "stumm": {
+            "type": "boolean",
+            "description": "true schaltet stumm."
+          },
+          "lautstaerke": {
+            "type": "number",
+            "description": "0 bis 100; 100 ist die volle Lautstärke ohne Verstärkung.",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "name",
+          "quelle",
+          "stand"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "true: es hat geklappt."
+          },
+          "name": {
+            "type": "string",
+            "description": "Der Name in OBS."
+          },
+          "quelle": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Die Quelle danach; null, wenn nur der Ton gemeint war.",
+            "required": [
+              "kennung",
+              "name",
+              "sichtbar",
+              "gesperrt",
+              "gruppe"
+            ],
+            "properties": {
+              "kennung": {
+                "type": "integer",
+                "description": "Nummer der Quelle in dieser Szene."
+              },
+              "name": {
+                "type": "string"
+              },
+              "sichtbar": {
+                "type": "boolean"
+              },
+              "gesperrt": {
+                "type": "boolean",
+                "description": "In OBS mit dem Schloss festgestellt."
+              },
+              "gruppe": {
+                "type": "boolean"
+              }
+            }
+          },
+          "stand": {
+            "type": "object",
+            "description": "Der Stand von OBS nach diesem Ruf.",
+            "required": [
+              "verbunden",
+              "obs",
+              "szene",
+              "vorschau",
+              "stream",
+              "aufnahme",
+              "ton",
+              "unbekannt",
+              "gemessen_ms",
+              "warum"
+            ],
+            "properties": {
+              "verbunden": {
+                "type": "boolean",
+                "description": "false: OBS ist nicht erreichbar, alles andere ist dann unbekannt."
+              },
+              "obs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Fassung von OBS."
+              },
+              "szene": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Die Szene, die gerade läuft."
+              },
+              "vorschau": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Szene in der Vorschau, nur im Studiomodus."
+              },
+              "stream": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: OBS hat es nicht gemeldet. Das heißt nicht, dass kein Stream läuft.",
+                "required": [
+                  "laeuft",
+                  "verbindetNeu",
+                  "dauer_ms",
+                  "verlorenProzent"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "verbindetNeu": {
+                    "type": "boolean",
+                    "description": "OBS hat die Verbindung verloren und baut sie neu auf."
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  },
+                  "verlorenProzent": {
+                    "type": "number",
+                    "description": "Anteil der verlorenen Bilder."
+                  }
+                }
+              },
+              "aufnahme": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "required": [
+                  "laeuft",
+                  "pause",
+                  "dauer_ms"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "pause": {
+                    "type": "boolean"
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "ton": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "stumm"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name des Eingangs in OBS."
+                    },
+                    "stumm": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "null: unbekannt."
+                    }
+                  }
+                }
+              },
+              "unbekannt": {
+                "type": "array",
+                "description": "Was OBS nicht gemeldet hat: szenen, stream, aufnahme, ton.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "gemessen_ms": {
+                "type": "integer",
+                "description": "Wann der Stand gelesen wurde, Millisekunden seit 1970."
+              },
+              "warum": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Warum OBS nicht verbunden ist.",
+                "required": [
+                  "code",
+                  "message",
+                  "next"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "string",
+                    "description": "Was ein Mensch tun kann."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {
+        "szene_unbekannt": "Diese Szene gibt es in OBS nicht.",
+        "quelle_unbekannt": "Diese Quelle gibt es in der Szene nicht.",
+        "quelle_mehrfach": "Der Name kommt mehrmals vor. Mit kennung wählen.",
+        "angabe_ungueltig": "Eine Angabe fehlt oder hat die falsche Form."
+      },
+      "beispiel": {
+        "eingabe": {
+          "quelle": "Kamera",
+          "sichtbar": false
+        },
+        "ausgabe": {
+          "name": "Kamera",
+          "ok": true,
+          "quelle": {
+            "gesperrt": false,
+            "gruppe": false,
+            "kennung": 2,
+            "name": "Kamera",
+            "sichtbar": false
+          },
+          "stand": {
+            "aufnahme": {
+              "dauer_ms": 60000,
+              "laeuft": true,
+              "pause": false
+            },
+            "gemessen_ms": 1800000000000,
+            "obs": "31.0.0",
+            "stream": {
+              "dauer_ms": 0,
+              "laeuft": false,
+              "verbindetNeu": false,
+              "verlorenProzent": 0.0
+            },
+            "szene": "Spiel",
+            "ton": [
+              {
+                "name": "Desktop-Audio",
+                "stumm": false
+              },
+              {
+                "name": "Mikrofon",
+                "stumm": false
+              }
+            ],
+            "unbekannt": [],
+            "verbunden": true,
+            "vorschau": null,
+            "warum": null
+          }
+        }
+      },
+      "seit": "1.0"
+    },
+    "obs_aufnahme": {
+      "titel": "Aufnehmen und Marken setzen",
+      "wirkung": "aendert",
+      "folge": "Startet oder beendet die Aufnahme in OBS, merkt eine Stelle darin oder sichert die letzten Sekunden. Die Datei bleibt auf diesem Rechner.",
+      "eingabe": {
+        "type": "object",
+        "required": [
+          "tat"
+        ],
+        "properties": {
+          "tat": {
+            "type": "string",
+            "description": "marke merkt die jetzige Stelle. wiederholung sichert die letzten Sekunden, wenn der Wiederholungspuffer läuft.",
+            "enum": [
+              "start",
+              "stopp",
+              "marke",
+              "wiederholung"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "Nur bei marke, höchstens 80 Zeichen."
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "stand"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "true: es hat geklappt."
+          },
+          "bestaetigt": {
+            "type": "boolean",
+            "description": "false: OBS hat es angenommen, aber noch nicht gemeldet. Den Stand lesen, nicht wiederholen."
+          },
+          "geaendert": {
+            "type": "boolean",
+            "description": "false: Es war schon so, gesendet wurde nichts."
+          },
+          "marke": {
+            "type": "object",
+            "description": "Nur bei marke.",
+            "required": [
+              "id",
+              "aufnahme",
+              "ms",
+              "text",
+              "zeit_ms"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "Laufende Nummer, bleibt über Neustarts."
+              },
+              "aufnahme": {
+                "type": "integer",
+                "description": "Zählt die Aufnahmen; gleiche Zahl, gleiche Aufnahme."
+              },
+              "ms": {
+                "type": "integer",
+                "description": "Zeit ab Start der Aufnahme."
+              },
+              "text": {
+                "type": "string"
+              },
+              "zeit_ms": {
+                "type": "integer",
+                "description": "Millisekunden seit 1970, 0: unbekannt."
+              }
+            }
+          },
+          "kapitel": {
+            "type": "boolean",
+            "description": "Nur bei marke. true: OBS hat auch ein Kapitel in die Datei geschrieben; das geht nur bei Hybrid MP4."
+          },
+          "stand": {
+            "type": "object",
+            "description": "Der Stand von OBS nach diesem Ruf.",
+            "required": [
+              "verbunden",
+              "obs",
+              "szene",
+              "vorschau",
+              "stream",
+              "aufnahme",
+              "ton",
+              "unbekannt",
+              "gemessen_ms",
+              "warum"
+            ],
+            "properties": {
+              "verbunden": {
+                "type": "boolean",
+                "description": "false: OBS ist nicht erreichbar, alles andere ist dann unbekannt."
+              },
+              "obs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Fassung von OBS."
+              },
+              "szene": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Die Szene, die gerade läuft."
+              },
+              "vorschau": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Szene in der Vorschau, nur im Studiomodus."
+              },
+              "stream": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: OBS hat es nicht gemeldet. Das heißt nicht, dass kein Stream läuft.",
+                "required": [
+                  "laeuft",
+                  "verbindetNeu",
+                  "dauer_ms",
+                  "verlorenProzent"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "verbindetNeu": {
+                    "type": "boolean",
+                    "description": "OBS hat die Verbindung verloren und baut sie neu auf."
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  },
+                  "verlorenProzent": {
+                    "type": "number",
+                    "description": "Anteil der verlorenen Bilder."
+                  }
+                }
+              },
+              "aufnahme": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "required": [
+                  "laeuft",
+                  "pause",
+                  "dauer_ms"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "pause": {
+                    "type": "boolean"
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "ton": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "stumm"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name des Eingangs in OBS."
+                    },
+                    "stumm": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "null: unbekannt."
+                    }
+                  }
+                }
+              },
+              "unbekannt": {
+                "type": "array",
+                "description": "Was OBS nicht gemeldet hat: szenen, stream, aufnahme, ton.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "gemessen_ms": {
+                "type": "integer",
+                "description": "Wann der Stand gelesen wurde, Millisekunden seit 1970."
+              },
+              "warum": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Warum OBS nicht verbunden ist.",
+                "required": [
+                  "code",
+                  "message",
+                  "next"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "string",
+                    "description": "Was ein Mensch tun kann."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {
+        "angabe_ungueltig": "Eine Angabe fehlt oder hat die falsche Form.",
+        "keine_aufnahme": "Es läuft keine Aufnahme, die man markieren kann.",
+        "marke_nicht_gesichert": "Die Marke ließ sich nicht sichern."
+      },
+      "beispiel": {
+        "eingabe": {
+          "tat": "marke",
+          "text": "Tor"
+        },
+        "ausgabe": {
+          "kapitel": false,
+          "marke": {
+            "aufnahme": 1,
+            "id": 1,
+            "ms": 60000,
+            "text": "Tor",
+            "zeit_ms": 1800000000000
+          },
+          "ok": true,
+          "stand": {
+            "aufnahme": {
+              "dauer_ms": 60000,
+              "laeuft": true,
+              "pause": false
+            },
+            "gemessen_ms": 1800000000000,
+            "obs": "31.0.0",
+            "stream": {
+              "dauer_ms": 0,
+              "laeuft": false,
+              "verbindetNeu": false,
+              "verlorenProzent": 0.0
+            },
+            "szene": "Spiel",
+            "ton": [
+              {
+                "name": "Desktop-Audio",
+                "stumm": false
+              },
+              {
+                "name": "Mikrofon",
+                "stumm": false
+              }
+            ],
+            "unbekannt": [],
+            "verbunden": true,
+            "vorschau": null,
+            "warum": null
+          }
+        }
+      },
+      "seit": "1.0"
+    },
+    "obs_stream": {
+      "titel": "Stream beenden",
+      "wirkung": "unumkehrbar",
+      "folge": "Beendet den laufenden Stream für alle Zuschauer. Starten lehnt der Host ab.",
+      "eingabe": {
+        "type": "object",
+        "required": [
+          "tat"
+        ],
+        "properties": {
+          "tat": {
+            "type": "string",
+            "description": "start weist der Host zurzeit ab.",
+            "enum": [
+              "start",
+              "stopp"
+            ]
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "bestaetigt",
+          "geaendert",
+          "stand"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "true: es hat geklappt."
+          },
+          "bestaetigt": {
+            "type": "boolean",
+            "description": "false: OBS hat es angenommen, aber noch nicht gemeldet. Den Stand lesen, nicht wiederholen."
+          },
+          "geaendert": {
+            "type": "boolean",
+            "description": "false: Es war schon so, gesendet wurde nichts."
+          },
+          "stand": {
+            "type": "object",
+            "description": "Der Stand von OBS nach diesem Ruf.",
+            "required": [
+              "verbunden",
+              "obs",
+              "szene",
+              "vorschau",
+              "stream",
+              "aufnahme",
+              "ton",
+              "unbekannt",
+              "gemessen_ms",
+              "warum"
+            ],
+            "properties": {
+              "verbunden": {
+                "type": "boolean",
+                "description": "false: OBS ist nicht erreichbar, alles andere ist dann unbekannt."
+              },
+              "obs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Fassung von OBS."
+              },
+              "szene": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Die Szene, die gerade läuft."
+              },
+              "vorschau": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Szene in der Vorschau, nur im Studiomodus."
+              },
+              "stream": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: OBS hat es nicht gemeldet. Das heißt nicht, dass kein Stream läuft.",
+                "required": [
+                  "laeuft",
+                  "verbindetNeu",
+                  "dauer_ms",
+                  "verlorenProzent"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "verbindetNeu": {
+                    "type": "boolean",
+                    "description": "OBS hat die Verbindung verloren und baut sie neu auf."
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  },
+                  "verlorenProzent": {
+                    "type": "number",
+                    "description": "Anteil der verlorenen Bilder."
+                  }
+                }
+              },
+              "aufnahme": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "required": [
+                  "laeuft",
+                  "pause",
+                  "dauer_ms"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "pause": {
+                    "type": "boolean"
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "ton": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "stumm"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name des Eingangs in OBS."
+                    },
+                    "stumm": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "null: unbekannt."
+                    }
+                  }
+                }
+              },
+              "unbekannt": {
+                "type": "array",
+                "description": "Was OBS nicht gemeldet hat: szenen, stream, aufnahme, ton.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "gemessen_ms": {
+                "type": "integer",
+                "description": "Wann der Stand gelesen wurde, Millisekunden seit 1970."
+              },
+              "warum": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Warum OBS nicht verbunden ist.",
+                "required": [
+                  "code",
+                  "message",
+                  "next"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "string",
+                    "description": "Was ein Mensch tun kann."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {
+        "angabe_ungueltig": "Eine Angabe fehlt oder hat die falsche Form.",
+        "kern_leitung_schwelle": "Live gehen ist über den Host noch nicht möglich. Ein Mensch startet den Stream in OBS."
+      },
+      "beispiel": {
+        "eingabe": {
+          "tat": "stopp"
+        },
+        "ausgabe": {
+          "bestaetigt": true,
+          "geaendert": true,
+          "ok": true,
+          "stand": {
+            "aufnahme": {
+              "dauer_ms": 60000,
+              "laeuft": true,
+              "pause": false
+            },
+            "gemessen_ms": 1800000000000,
+            "obs": "31.0.0",
+            "stream": {
+              "dauer_ms": 0,
+              "laeuft": false,
+              "verbindetNeu": false,
+              "verlorenProzent": 0.0
+            },
+            "szene": "Spiel",
+            "ton": [
+              {
+                "name": "Desktop-Audio",
+                "stumm": false
+              },
+              {
+                "name": "Mikrofon",
+                "stumm": false
+              }
+            ],
+            "unbekannt": [],
+            "verbunden": true,
+            "vorschau": null,
+            "warum": null
+          }
+        }
+      },
+      "seit": "1.0"
+    },
+    "obs_bewegen": {
+      "titel": "Quelle bewegen",
+      "wirkung": "aendert",
+      "folge": "Schiebt, vergrößert oder dreht eine Quelle in OBS. Sie bleibt danach am neuen Platz. Läuft ein Stream, sehen es die Zuschauer sofort.",
+      "eingabe": {
+        "type": "object",
+        "properties": {
+          "quelle": {
+            "type": "string",
+            "description": "Name der Quelle oder des Toneingangs."
+          },
+          "kennung": {
+            "type": "integer",
+            "description": "Nummer der Quelle aus obs_szenen, wenn ein Name mehrmals vorkommt."
+          },
+          "szene": {
+            "type": "string",
+            "description": "Name der Szene. Fehlt er, gilt die laufende."
+          },
+          "x": {
+            "type": "number",
+            "description": "Mitte der Quelle, Anteil der Leinwand: 0 links, 1 rechts. Werte darüber hinaus liegen außerhalb des Bildes.",
+            "minimum": -1,
+            "maximum": 2
+          },
+          "y": {
+            "type": "number",
+            "description": "Mitte der Quelle: 0 oben, 1 unten.",
+            "minimum": -1,
+            "maximum": 2
+          },
+          "breite": {
+            "type": "number",
+            "description": "Breite als Anteil der Leinwand; die Höhe folgt im selben Verhältnis.",
+            "minimum": 0.01,
+            "maximum": 4
+          },
+          "drehung": {
+            "type": "number",
+            "description": "Grad im Uhrzeigersinn.",
+            "minimum": -360,
+            "maximum": 360
+          },
+          "dauer_ms": {
+            "type": "number",
+            "description": "Vorgabe 600.",
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "art": {
+            "type": "string",
+            "description": "Vorgabe sanft. huepfen ohne x und y hüpft auf der Stelle.",
+            "enum": [
+              "sanft",
+              "gerade",
+              "huepfen"
+            ]
+          }
+        }
+      },
+      "ausgabe": {
+        "type": "object",
+        "required": [
+          "ok",
+          "name",
+          "kennung",
+          "dauer_ms",
+          "platz",
+          "stand"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "true: es hat geklappt."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kennung": {
+            "type": "integer"
+          },
+          "dauer_ms": {
+            "type": "integer",
+            "description": "Wie lange die Bewegung wirklich dauerte."
+          },
+          "platz": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Der Platz danach, aus OBS zurückgelesen.",
+            "required": [
+              "x",
+              "y",
+              "breite",
+              "drehung"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "breite": {
+                "type": "number"
+              },
+              "drehung": {
+                "type": "number"
+              }
+            }
+          },
+          "stand": {
+            "type": "object",
+            "description": "Der Stand von OBS nach diesem Ruf.",
+            "required": [
+              "verbunden",
+              "obs",
+              "szene",
+              "vorschau",
+              "stream",
+              "aufnahme",
+              "ton",
+              "unbekannt",
+              "gemessen_ms",
+              "warum"
+            ],
+            "properties": {
+              "verbunden": {
+                "type": "boolean",
+                "description": "false: OBS ist nicht erreichbar, alles andere ist dann unbekannt."
+              },
+              "obs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Fassung von OBS."
+              },
+              "szene": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Die Szene, die gerade läuft."
+              },
+              "vorschau": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Szene in der Vorschau, nur im Studiomodus."
+              },
+              "stream": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: OBS hat es nicht gemeldet. Das heißt nicht, dass kein Stream läuft.",
+                "required": [
+                  "laeuft",
+                  "verbindetNeu",
+                  "dauer_ms",
+                  "verlorenProzent"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "verbindetNeu": {
+                    "type": "boolean",
+                    "description": "OBS hat die Verbindung verloren und baut sie neu auf."
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  },
+                  "verlorenProzent": {
+                    "type": "number",
+                    "description": "Anteil der verlorenen Bilder."
+                  }
+                }
+              },
+              "aufnahme": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "required": [
+                  "laeuft",
+                  "pause",
+                  "dauer_ms"
+                ],
+                "properties": {
+                  "laeuft": {
+                    "type": "boolean"
+                  },
+                  "pause": {
+                    "type": "boolean"
+                  },
+                  "dauer_ms": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "ton": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "null: unbekannt.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "stumm"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name des Eingangs in OBS."
+                    },
+                    "stumm": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "null: unbekannt."
+                    }
+                  }
+                }
+              },
+              "unbekannt": {
+                "type": "array",
+                "description": "Was OBS nicht gemeldet hat: szenen, stream, aufnahme, ton.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "gemessen_ms": {
+                "type": "integer",
+                "description": "Wann der Stand gelesen wurde, Millisekunden seit 1970."
+              },
+              "warum": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Warum OBS nicht verbunden ist.",
+                "required": [
+                  "code",
+                  "message",
+                  "next"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "string",
+                    "description": "Was ein Mensch tun kann."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "fehler": {
+        "szene_unbekannt": "Diese Szene gibt es in OBS nicht.",
+        "quelle_unbekannt": "Diese Quelle gibt es in der Szene nicht.",
+        "quelle_mehrfach": "Der Name kommt mehrmals vor. Mit kennung wählen.",
+        "angabe_ungueltig": "Eine Angabe fehlt oder hat die falsche Form.",
+        "quelle_gesperrt": "Die Quelle ist in OBS mit dem Schloss festgestellt.",
+        "platz_unlesbar": "OBS nennt den Platz dieser Quelle nicht."
+      },
+      "beispiel": {
+        "eingabe": {
+          "quelle": "Kamera",
+          "x": 0.5,
+          "y": 0.5
+        },
+        "ausgabe": {
+          "dauer_ms": 600,
+          "kennung": 2,
+          "name": "Kamera",
+          "ok": true,
+          "platz": {
+            "breite": 0.3333,
+            "drehung": 0.0,
+            "x": 0.5,
+            "y": 0.5
+          },
+          "stand": {
+            "aufnahme": {
+              "dauer_ms": 60000,
+              "laeuft": true,
+              "pause": false
+            },
+            "gemessen_ms": 1800000000000,
+            "obs": "31.0.0",
+            "stream": {
+              "dauer_ms": 0,
+              "laeuft": false,
+              "verbindetNeu": false,
+              "verlorenProzent": 0.0
+            },
+            "szene": "Spiel",
+            "ton": [
+              {
+                "name": "Desktop-Audio",
+                "stumm": false
+              },
+              {
+                "name": "Mikrofon",
+                "stumm": false
+              }
+            ],
+            "unbekannt": [],
+            "verbunden": true,
+            "vorschau": null,
+            "warum": null
+          }
+        }
+      },
+      "seit": "1.0"
+    }
+  }
+}
