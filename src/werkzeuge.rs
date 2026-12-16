@@ -5,7 +5,7 @@
 
 use jhmod_modul::{json, Value};
 
-use crate::bewegung::{planen, Art, Lage, Leinwand, Platz, Wen};
+use crate::bewegung::{bahn_lesen, planen, planen_bahn, Art, Lage, Leinwand, Platz, Wen};
 use crate::leitung::{an_clipper, nein, quellen, quellen_aus, schritt, senden, zahl, Grenzen, Nein, Quelle, Stand};
 use crate::marken::{Buch, Marke};
 
@@ -136,9 +136,9 @@ fn szenen(g: &Grenzen, args: &Value) -> Result<Value, Nein> {
     for (i, n) in namen.iter().enumerate() {
         // Eine Szene je Ruf: alle zusammen können größer sein als eine Antwort des Hosts.
         let q = if i < g.szenen_mit_quellen {
-            let (l, neu) = quellen(n)?;
+            let (l, leinwand, neu) = quellen(n)?;
             s = neu;
-            json!(l.iter().map(Quelle::wert).collect::<Vec<_>>())
+            json!(l.iter().map(|q| q.mit_platz(leinwand.as_ref())).collect::<Vec<_>>())
         } else {
             Value::Null
         };
@@ -200,7 +200,7 @@ fn quelle_setzen(args: &Value) -> Result<Value, Nein> {
     // Ein Ton wie „Mikrofon“ gehört oft zu keiner Szene. In die Szene geht es nur, wenn die Quelle dort gemeint ist.
     if sichtbar.is_some() || name.is_none() {
         let szene = szene_aus(&s, args)?;
-        let (l, _) = quellen(&szene)?;
+        let (l, ..) = quellen(&szene)?;
         let q = quelle_aus(&l, &szene, args)?;
         if let Some(an) = sichtbar {
             schritte.push(schritt(
@@ -350,7 +350,22 @@ fn bewegen(g: &Grenzen, args: &Value) -> Result<Value, Nein> {
     let ms = zahl("dauer_ms", 0.0, g.dauer_max_ms as f64)?.map_or(g.dauer_vorgabe_ms, |z| z as u64);
     let art = text(args, "art").unwrap_or("sanft");
     let art = Art::aus(art).ok_or_else(|| angabe("art ist sanft, gerade oder huepfen."))?;
-    if x.is_none() && y.is_none() && breite.is_none() && drehung.is_none() && art != Art::Huepfen {
+    let bahn = match &args["bahn"] {
+        Value::Null => None,
+        v => {
+            if x.or(y).or(breite).or(drehung).is_some() || text(args, "art").is_some() {
+                return Err(angabe("bahn geht nicht zusammen mit x, y, breite, drehung oder art."));
+            }
+            let punkte = bahn_lesen(g, v).ok_or_else(|| {
+                angabe(format!(
+                    "bahn ist eine Liste von 2 bis {} Punkten mit steigendem bei; der erste (bei 0) und der letzte (bei 1) stehen am Platz der Quelle.",
+                    g.bahn_punkte_max
+                ))
+            })?;
+            Some(punkte)
+        }
+    };
+    if bahn.is_none() && x.is_none() && y.is_none() && breite.is_none() && drehung.is_none() && art != Art::Huepfen {
         return Err(angabe("Es fehlt, wohin: x, y, breite oder drehung."));
     }
     let s = verbunden()?;
@@ -390,7 +405,11 @@ fn bewegen(g: &Grenzen, args: &Value) -> Result<Value, Nein> {
         faktor,
         drehung: drehung.unwrap_or(jetzt.drehung),
     };
-    let plan = planen(g, &leinwand, &Wen { szene: &szene, kennung: q.kennung, lage: &lage }, &ziel, art, ms);
+    let wen = Wen { szene: &szene, kennung: q.kennung, lage: &lage };
+    let plan = match &bahn {
+        Some(b) => planen_bahn(g, &leinwand, &wen, b, ms),
+        None => planen(g, &leinwand, &wen, &ziel, art, ms),
+    };
     let (d, s) = senden(plan.schritte, true)?;
     let platz = d.last().and_then(|v| Lage::aus(&v["sceneItemTransform"])).map(|l| {
         let p = l.platz();

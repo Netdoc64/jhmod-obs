@@ -6,6 +6,7 @@
   "dauerMaxMs": 5000,
   "dauerVorgabeMs": 600,
   "huepfHoeheAnteil": 0.06,
+  "bahnPunkteMax": 16,
   "bestaetigenBilder": 15,
   "bestaetigenVersuche": 4,
   "szenenMitQuellen": 20,

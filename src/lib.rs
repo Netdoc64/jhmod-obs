@@ -85,7 +85,7 @@ impl Obs {
     fn quellen_laden(&mut self) {
         let szene = self.stand.as_ref().filter(|s| s.verbunden).and_then(Stand::szene);
         self.quellen = match (self.quellen_offen, szene) {
-            (true, Some(n)) => quellen(&n).ok().map(|(l, _)| (n, l)),
+            (true, Some(n)) => quellen(&n).ok().map(|(l, ..)| (n, l)),
             _ => None,
         };
     }

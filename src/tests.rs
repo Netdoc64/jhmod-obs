@@ -844,3 +844,70 @@ fn clipper_sagt_was_fehlt() {
         assert!(a.contains(satz) && !a.contains("An den Clipper geben"), "{a}");
     }
 }
+
+#[test]
+fn bahn_endet_immer_am_alten_platz() {
+    let (mut m, p) = obs(Puppe::default());
+    let vorher = p.borrow().lage.clone();
+    let bahn = json!([{ "bei": 0 }, { "bei": 0.4, "x": 0.1, "y": -0.05, "drehung": 8, "mass": 0.2 },
+        { "bei": 0.7, "x": 0.1, "y": -0.05, "drehung": 8, "mass": 0.2 }, { "bei": 1 }]);
+    let a = ruf(&mut m, "obs_bewegen", json!({ "quelle": "Kamera", "bahn": bahn, "dauer_ms": 1000 }));
+    assert_eq!((&a["ok"], &a["dauer_ms"]), (&json!(true), &json!(1000)), "{a}");
+    for (k, v) in vorher.as_object().unwrap() {
+        let neu = &p.borrow().lage[k];
+        let gleich = match (v.as_f64(), neu.as_f64()) {
+            (Some(x), Some(y)) => (x - y).abs() < 0.01,
+            _ => v == neu,
+        };
+        assert!(gleich, "{k}: {v} {neu}");
+    }
+    for falsch in [
+        json!([{ "bei": 0 }, { "bei": 1, "x": 0.1 }]),
+        json!([{ "bei": 0 }, { "bei": 1 }]),
+        json!([{ "bei": 0 }, { "bei": 0.5, "x": 3 }, { "bei": 1 }]),
+        json!([{ "bei": 0 }, { "bei": 0.6, "x": 0.1 }, { "bei": 0.4, "x": 0.2 }, { "bei": 1 }]),
+        json!([]),
+        json!("weit"),
+    ] {
+        let a = ruf(&mut m, "obs_bewegen", json!({ "quelle": "Kamera", "bahn": falsch }));
+        assert_eq!(a["code"], "angabe_ungueltig", "{falsch}");
+    }
+    let b = json!([{ "bei": 0 }, { "bei": 0.5, "y": 0.1 }, { "bei": 1 }]);
+    let a = ruf(&mut m, "obs_bewegen", json!({ "quelle": "Kamera", "bahn": b.clone(), "x": 0.5 }));
+    assert_eq!(a["code"], "angabe_ungueltig");
+    assert_eq!(ruf(&mut m, "obs_bewegen", json!({ "quelle": "Hintergrund", "bahn": b }))["code"], "quelle_gesperrt");
+}
+
+#[test]
+fn jede_bahn_passt_in_die_grenzen() {
+    let g = Grenzen::laden();
+    let lage = Lage::aus(&Puppe::default().lage).unwrap();
+    let n = g.bahn_punkte_max;
+    let viele: Vec<Value> = (0..n)
+        .map(|i| {
+            let x = if i == 0 || i == n - 1 { 0.0 } else { 0.1 * (i % 3) as f64 };
+            json!({ "bei": i as f64 / (n - 1) as f64, "x": x, "mass": x, "drehung": x })
+        })
+        .collect();
+    let halt = json!([{ "bei": 0 }, { "bei": 0.2, "x": 0.3 }, { "bei": 0.8, "x": 0.3 }, { "bei": 1 }]);
+    for roh in [json!(viele), halt] {
+        let bahn = crate::bewegung::bahn_lesen(&g, &roh).unwrap();
+        for bilder in [24.0, 60.0, 240.0] {
+            for ms in [0, 40, 900, 5000] {
+                for szene in ["S", &"ä".repeat(1500)] {
+                    let l = Leinwand { breite: 1920.0, hoehe: 1080.0, bilder };
+                    let p = crate::bewegung::planen_bahn(&g, &l, &Wen { szene, kennung: 7, lage: &lage }, &bahn, ms);
+                    assert!(p.schritte.len() <= 64);
+                    if szene == "S" {
+                        assert!(json!({ "schritte": p.schritte, "bildgenau": true }).to_string().len() <= 16384);
+                    }
+                    let warten: u64 = p.schritte.iter().filter_map(|s| s["daten"]["sleepFrames"].as_u64()).sum();
+                    assert!((1..=300).contains(&warten), "{warten}");
+                    assert!(p.schritte.iter().all(|s| s["daten"]["sleepFrames"] != 0));
+                    let letzte = &p.schritte[p.schritte.len() - 2]["daten"]["sceneItemTransform"];
+                    assert_eq!(letzte["positionX"], Puppe::default().lage["positionX"].as_f64().unwrap());
+                }
+            }
+        }
+    }
+}
