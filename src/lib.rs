@@ -407,4 +407,4 @@ impl Modul for Obs {
 }
 
 jhmod_ki!("../ki.md");
-jhmod_modul!(Obs, Obs::neu());
+jhmod_modul!(Obs, Obs::neu(), abi = 5);
