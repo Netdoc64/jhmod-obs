@@ -5,6 +5,8 @@
 
 use jhmod_modul::{json, werkzeug, Antwort, Map, Value};
 
+use crate::bewegung::{Lage, Leinwand};
+
 /// Name der Datenquelle des Hosts, die jede Änderung des Standes meldet.
 pub const STROM: &str = "leitung_obs";
 const STAND: &str = "kern_leitung_obs_stand";
@@ -20,6 +22,7 @@ pub struct Grenzen {
     pub dauer_max_ms: u64,
     pub dauer_vorgabe_ms: u64,
     pub huepf_hoehe: f64,
+    pub bahn_punkte_max: usize,
     pub bestaetigen_bilder: u64,
     pub bestaetigen_versuche: u64,
     pub szenen_mit_quellen: usize,
@@ -43,6 +46,7 @@ impl Grenzen {
             dauer_max_ms: z("dauerMaxMs"),
             dauer_vorgabe_ms: z("dauerVorgabeMs"),
             huepf_hoehe: v["huepfHoeheAnteil"].as_f64().unwrap_or(0.0),
+            bahn_punkte_max: z("bahnPunkteMax") as usize,
             bestaetigen_bilder: z("bestaetigenBilder"),
             bestaetigen_versuche: z("bestaetigenVersuche"),
             szenen_mit_quellen: z("szenenMitQuellen") as usize,
@@ -295,6 +299,13 @@ impl Quelle {
         json!({ "kennung": self.kennung, "name": self.name, "sichtbar": self.sichtbar,
             "gesperrt": self.gesperrt, "gruppe": self.gruppe })
     }
+
+    /// Dazu, wo sie auf der Leinwand steht; null, wenn OBS es nicht nennt.
+    pub fn mit_platz(&self, l: Option<&Leinwand>) -> Value {
+        let mut v = self.wert();
+        v["platz"] = l.and_then(|l| Lage::aus(&self.lage).map(|p| p.anteile(l))).into();
+        v
+    }
 }
 
 /// Liest die Antwort von `GetSceneItemList`; oben in OBS zuerst.
@@ -321,7 +332,11 @@ pub fn quellen_aus(daten: &Value) -> Vec<Quelle> {
     l.into_iter().map(|(_, q)| q).collect()
 }
 
-pub fn quellen(szene: &str) -> Result<(Vec<Quelle>, Stand), Nein> {
-    let (d, s) = senden(vec![schritt("GetSceneItemList", json!({ "sceneName": szene }))], false)?;
-    Ok((quellen_aus(d.first().unwrap_or(&Value::Null)), s))
+pub fn quellen(szene: &str) -> Result<(Vec<Quelle>, Option<Leinwand>, Stand), Nein> {
+    let (d, s) = senden(
+        vec![schritt("GetVideoSettings", Value::Null), schritt("GetSceneItemList", json!({ "sceneName": szene }))],
+        false,
+    )?;
+    let leer = Value::Null;
+    Ok((quellen_aus(d.get(1).unwrap_or(&leer)), d.first().and_then(Leinwand::aus), s))
 }

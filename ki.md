@@ -9,7 +9,7 @@ Das Modul steuert OBS Studio auf diesem Rechner: Szenen, Quellen, Ton, Aufnahme.
 5. `obs_aufnahme` mit tat start, stopp, marke oder wiederholung. Eine Marke hält eine Stelle der laufenden Aufnahme fest; gib ihr einen kurzen Text.
 6. `obs_marken` liest die Marken. Merke dir nach aus der Antwort, dann bekommst du beim nächsten Mal nur neue.
 7. `obs_clipper` macht aus einer fertigen Aufnahme ein Projekt im Clipper, mit den Marken als Vorschlägen. Ohne Angabe nimmt es die letzte Aufnahme. Steht fertig auf false, wird noch kopiert: später denselben Ruf wiederholen, er legt nichts doppelt an.
-8. `obs_bewegen` bringt eine Quelle in einer Zeit an einen Platz. x und y sind die Mitte der Quelle als Anteil der Leinwand von 0 bis 1, breite ist ihr Anteil an der Breite. art huepfen ohne x und y lässt sie auf der Stelle hüpfen.
+8. `obs_bewegen` bringt eine Quelle in einer Zeit an einen Platz. x und y sind die Mitte der Quelle als Anteil der Leinwand von 0 bis 1, breite ist ihr Anteil an der Breite. art huepfen ohne x und y lässt sie auf der Stelle hüpfen. bahn ist eine Bewegung, nach der sie wieder am alten Platz steht. Den jetzigen Platz nennt obs_szenen unter platz.
 9. `obs_stream` mit tat stopp beendet den Stream. Tu das nur, wenn der Mensch es gerade verlangt.
 
 ## Grenzen

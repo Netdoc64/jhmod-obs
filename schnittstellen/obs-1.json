@@ -2,7 +2,7 @@
   "format": "jhmod-schnittstelle",
   "version": 1,
   "name": "obs/1",
-  "stand": "1.1",
+  "stand": "1.2",
   "titel": "OBS Studio",
   "zweck": "OBS Studio auf diesem Rechner steuern: Szenen, Quellen, Ton, Aufnahme. Einen Stream beenden, aber nicht starten.",
   "fehler": {
@@ -304,6 +304,35 @@
                       },
                       "gruppe": {
                         "type": "boolean"
+                      },
+                      "platz": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "description": "Mitte, Größe und Drehung; Anteile der Leinwand. null: OBS nennt keinen Platz.",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "description": "Mitte: 0 links, 1 rechts."
+                          },
+                          "y": {
+                            "type": "number",
+                            "description": "Mitte: 0 oben, 1 unten."
+                          },
+                          "breite": {
+                            "type": "number",
+                            "description": "Anteil der Breite."
+                          },
+                          "hoehe": {
+                            "type": "number",
+                            "description": "Anteil der Höhe."
+                          },
+                          "drehung": {
+                            "type": "number",
+                            "description": "Grad im Uhrzeigersinn."
+                          }
+                        }
                       }
                     }
                   }
@@ -518,28 +547,56 @@
                   "gruppe": false,
                   "kennung": 4,
                   "name": "Logo",
-                  "sichtbar": true
+                  "sichtbar": true,
+                  "platz": {
+                    "x": 0.2188,
+                    "y": 0.3519,
+                    "breite": 0.3333,
+                    "hoehe": 0.3333,
+                    "drehung": 0.0
+                  }
                 },
                 {
                   "gesperrt": false,
                   "gruppe": false,
                   "kennung": 3,
                   "name": "Logo",
-                  "sichtbar": false
+                  "sichtbar": false,
+                  "platz": {
+                    "x": 0.2188,
+                    "y": 0.3519,
+                    "breite": 0.3333,
+                    "hoehe": 0.3333,
+                    "drehung": 0.0
+                  }
                 },
                 {
                   "gesperrt": false,
                   "gruppe": false,
                   "kennung": 2,
                   "name": "Kamera",
-                  "sichtbar": true
+                  "sichtbar": true,
+                  "platz": {
+                    "x": 0.2188,
+                    "y": 0.3519,
+                    "breite": 0.3333,
+                    "hoehe": 0.3333,
+                    "drehung": 0.0
+                  }
                 },
                 {
                   "gesperrt": true,
                   "gruppe": false,
                   "kennung": 1,
                   "name": "Hintergrund",
-                  "sichtbar": true
+                  "sichtbar": true,
+                  "platz": {
+                    "x": 0.2188,
+                    "y": 0.3519,
+                    "breite": 0.3333,
+                    "hoehe": 0.3333,
+                    "drehung": 0.0
+                  }
                 }
               ]
             }
@@ -1798,7 +1855,7 @@
     "obs_bewegen": {
       "titel": "Quelle bewegen",
       "wirkung": "aendert",
-      "folge": "Schiebt, vergrößert oder dreht eine Quelle in OBS. Sie bleibt danach am neuen Platz. Läuft ein Stream, sehen es die Zuschauer sofort.",
+      "folge": "Schiebt, vergrößert oder dreht eine Quelle in OBS. Sie bleibt danach am neuen Platz, mit bahn kehrt sie zurück. Läuft ein Stream, sehen es die Zuschauer sofort.",
       "eingabe": {
         "type": "object",
         "properties": {
@@ -1852,6 +1909,48 @@
               "gerade",
               "huepfen"
             ]
+          },
+          "bahn": {
+            "type": "array",
+            "description": "Statt x, y, breite, drehung und art: eine Bewegung, die am alten Platz endet. Erster Punkt bei 0 und letzter bei 1 ohne weitere Werte.",
+            "items": {
+              "type": "object",
+              "required": [
+                "bei"
+              ],
+              "properties": {
+                "bei": {
+                  "type": "number",
+                  "description": "Zeitpunkt: 0 Anfang, 1 Ende. Steigt von Punkt zu Punkt.",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "x": {
+                  "type": "number",
+                  "description": "Abstand vom Platz, Anteil der Breite der Leinwand.",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Abstand vom Platz, Anteil der Höhe. Negativ ist oben.",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "drehung": {
+                  "type": "number",
+                  "description": "Grad dazu.",
+                  "minimum": -360,
+                  "maximum": 360
+                },
+                "mass": {
+                  "type": "number",
+                  "description": "Zuwachs der Größe: 0.1 ist ein Zehntel größer.",
+                  "minimum": -0.9,
+                  "maximum": 3
+                }
+              }
+            }
           }
         }
       },

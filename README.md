@@ -14,7 +14,7 @@ OBS Studio steuern: Szenen, Quellen, Ton, Aufnahme und der Stream im Blick, für
 | Aufnehmen, Stelle markieren, letzte Sekunden sichern | „Aufnahme“ | `obs_aufnahme`, `obs_marken` |
 | Aufnahme mit ihren Marken an den Clipper geben | Knopf unter „Aufnahme“ | `obs_clipper` |
 | Stream beenden | Knopf, mit Nachfrage | `obs_stream` |
-| Eine Quelle weich bewegen, vergrößern, hüpfen lassen | – | `obs_bewegen` |
+| Eine Quelle weich bewegen, vergrößern, hüpfen lassen, auch mit Rückkehr an ihren Platz | – | `obs_bewegen` |
 | Stream starten | in OBS selbst | nein |
 
 ## Einrichten

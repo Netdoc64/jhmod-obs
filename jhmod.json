@@ -2,7 +2,7 @@
   "format": "jhmod-paket",
   "version": 1,
   "id": "obs",
-  "fassung": "0.2.0",
+  "fassung": "0.3.0",
   "abi": 5,
   "titel": "OBS Studio",
   "beschreibung": "OBS Studio steuern: Szenen wechseln, Quellen zeigen und bewegen, Ton stumm schalten, Aufnahmen starten, Marken setzen und fertige Aufnahmen an den Clipper geben. Zeigt groß, ob gerade gestreamt oder aufgenommen wird. Einen Stream startet es nicht.",
