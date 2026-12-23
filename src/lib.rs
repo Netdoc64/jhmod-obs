@@ -28,6 +28,8 @@ pub struct Obs {
     meldung: Option<(Ton, String)>,
     /// So viele Takte bleibt die Meldung noch stehen. Danach sagt nur noch der Stand, was gilt.
     meldung_takte: u64,
+    /// Text einer abgewiesenen Marke. Er steht wieder im Feld, solange dieselbe Aufnahme läuft.
+    marke_text: String,
     quellen_offen: bool,
     /// Quellen der laufenden Szene mit deren Namen.
     quellen: Option<(String, Vec<Quelle>)>,
@@ -56,6 +58,7 @@ impl Obs {
             lief: (false, false),
             meldung: None,
             meldung_takte: 0,
+            marke_text: String::new(),
             quellen_offen: false,
             quellen: None,
             buch: Buch::default(),
@@ -67,6 +70,9 @@ impl Obs {
         Buch::beobachten(&s);
         if s.verbunden {
             self.lief = (s.live().unwrap_or(self.lief.0), s.nimmt_auf().unwrap_or(self.lief.1));
+            if s.nimmt_auf() == Some(false) {
+                self.marke_text.clear();
+            }
         }
         self.stand = Some(s);
     }
@@ -90,8 +96,12 @@ impl Obs {
         };
     }
 
-    /// Ein Klick geht denselben Weg wie ein Ruf der KI.
     fn tun(&mut self, werkzeug: &str, args: Value, gelungen: &str) {
+        self.versuchen(werkzeug, args, gelungen);
+    }
+
+    /// Ein Klick geht denselben Weg wie ein Ruf der KI. Sagt, ob er gelang.
+    fn versuchen(&mut self, werkzeug: &str, args: Value, gelungen: &str) -> bool {
         let a = werkzeuge::rufen(&self.g, werkzeug, &args);
         self.meldung = Some(if a["ok"] == true && a["fertig"] == false {
             (Ton::Info, "Die Aufnahme wird gerade in den Clipper gelegt. Das kann bei langen Aufnahmen dauern.".into())
@@ -113,6 +123,7 @@ impl Obs {
         });
         self.meldung_takte = self.g.meldung_takte;
         self.auffrischen();
+        a["ok"] == true
     }
 
     fn knopf(&mut self, id_: &str) {
@@ -271,7 +282,7 @@ impl Obs {
             kinder.push(text(format!("{satz}: {}", kurz(&a.name)), Ton::Gedaempft));
         }
         if an {
-            let mut f = feld("text", "Was passiert gerade? (freiwillig)", Feldtyp::Text, json!(""));
+            let mut f = feld("text", "Was passiert gerade? (freiwillig)", Feldtyp::Text, json!(self.marke_text));
             f.hilfe = Some("Merkt die jetzige Stelle der Aufnahme.".into());
             kinder.push(formular("marke", &[f], &[knopf("setzen", "Marke setzen")]));
         }
@@ -326,6 +337,14 @@ impl Obs {
             }
             .wert(),
         );
+        // Die Antwort auf den letzten Klick. Ein „läuft“ von vorhin gilt nach dem Abriss nicht mehr und bleibt weg.
+        match &self.meldung {
+            Some((ton @ (Ton::Warnung | Ton::Fehler), t)) if *t != n.satz() => inhalt.push(text(t.clone(), *ton)),
+            Some((Ton::Warnung | Ton::Fehler, _)) if self.stand.is_some() => {
+                inhalt.push(text("Ob dein letzter Klick noch ankam, ist unsicher.", Ton::Warnung));
+            }
+            _ => {}
+        }
         if let Some(t) = offen {
             inhalt.push(text(t, Ton::Warnung));
         }
@@ -375,7 +394,10 @@ impl Modul for Obs {
             Ereignis::Knopf { id } => self.knopf(&id),
             Ereignis::Formular { id, werte, .. } if id == "marke" => {
                 let t = werte.get("text").and_then(Value::as_str).unwrap_or_default().to_string();
-                self.tun("obs_aufnahme", json!({ "tat": "marke", "text": t }), "Marke gesetzt.");
+                let gesetzt = self.versuchen("obs_aufnahme", json!({ "tat": "marke", "text": t }), "Marke gesetzt.");
+                // Endete die Aufnahme inzwischen, gibt es für den Text keine Stelle mehr.
+                let vorbei = self.stand.as_ref().and_then(Stand::nimmt_auf) == Some(false);
+                self.marke_text = if gesetzt || vorbei { String::new() } else { t };
             }
             _ => {}
         }

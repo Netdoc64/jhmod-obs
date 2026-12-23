@@ -933,3 +933,61 @@ fn manifest_und_cargo_nennen_dieselbe_fassung() {
     let manifest = serde_aus(include_str!("../jhmod.json"));
     assert_eq!(manifest["fassung"], env!("CARGO_PKG_VERSION"));
 }
+
+#[test]
+fn abgewiesene_marke_behaelt_ihren_text() {
+    let (mut m, p) = obs(Puppe { auf: true, aufnahme_ms: 5_000, ungewiss: true, ..Default::default() });
+    let setzen = |m: &mut Obs, t: &str| {
+        ereignis_wie_host(m, json!({ "art": "formular", "id": "marke", "knopf": "setzen", "werte": { "text": t } }))
+            .to_string()
+    };
+    assert!(setzen(&mut m, "Tor in der 90.").contains("\"wert\":\"Tor in der 90.\""));
+    let t = ereignis_wie_host(&mut m, json!({ "art": "takt" })).to_string();
+    assert!(t.contains("\"wert\":\"Tor in der 90.\""), "auch der Takt lässt den Text stehen");
+    // Gelungen: das Feld ist wieder frei für die nächste Marke.
+    p.borrow_mut().ungewiss = false;
+    let t = setzen(&mut m, "Tor in der 90.");
+    assert!(t.contains("Marke gesetzt.") && !t.contains("\"wert\":\"Tor in der 90.\""), "{t}");
+    // Der Text gehört zu dieser Aufnahme, nicht zur nächsten.
+    p.borrow_mut().ungewiss = true;
+    setzen(&mut m, "Alt");
+    (p.borrow_mut().ungewiss, p.borrow_mut().auf) = (false, false);
+    ereignis_wie_host(&mut m, json!({ "art": "takt" }));
+    p.borrow_mut().auf = true;
+    let t = ereignis_wie_host(&mut m, json!({ "art": "takt" })).to_string();
+    assert!(t.contains("Marke setzen") && !t.contains("\"wert\":\"Alt\""), "{t}");
+}
+
+#[test]
+fn reisst_die_verbindung_beim_klick_steht_die_antwort_da() {
+    let (mut m, p) = obs(Puppe { ungewiss: true, ..Default::default() });
+    let q = p.clone();
+    ersatz::setzen(move |name, args| match name {
+        "kern_leitung_obs_stand" => json!({ "ok": true, "ergebnis": q.borrow().stand() }),
+        _ => {
+            let a = q.borrow_mut().senden(args);
+            q.borrow_mut().verbunden = false;
+            a
+        }
+    });
+    let id = knopf_id(&m, "Aufnahme starten");
+    let t = klick(&mut m, &id);
+    assert!(t.contains("OBS ist nicht verbunden") && t.contains("ob der Befehl ankam, ist unbekannt"), "{t}");
+}
+
+#[test]
+fn ein_klick_ins_leere_sagt_es_und_alte_erfolge_bleiben_weg() {
+    let (mut m, p) = obs(Puppe::default());
+    let id = knopf_id(&m, "Danke");
+    p.borrow_mut().verbunden = false;
+    let t = klick(&mut m, &id);
+    assert!(t.contains("Ob dein letzter Klick noch ankam, ist unsicher."), "{t}");
+
+    // „läuft“ von vorhin gilt nach einem Abriss nicht mehr.
+    let (mut m, p) = obs(Puppe::default());
+    let id = knopf_id(&m, "Danke");
+    assert!(klick(&mut m, &id).contains("Szene „Danke“ läuft."));
+    p.borrow_mut().verbunden = false;
+    let t = ereignis_wie_host(&mut m, json!({ "art": "takt" })).to_string();
+    assert!(t.contains("OBS ist nicht verbunden") && !t.contains("läuft."), "{t}");
+}
