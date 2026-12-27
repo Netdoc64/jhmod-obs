@@ -199,7 +199,7 @@ impl Stand {
     pub fn verloren_prozent(&self) -> Option<f64> {
         let s = &self.daten["stream"];
         let (weg, alle) = (zahl(&s["outputSkippedFrames"]), zahl(&s["outputTotalFrames"]));
-        (weg > 0 && alle > 0).then(|| weg as f64 * 100.0 / alle as f64)
+        (weg > 0 && alle > 0).then_some(weg as f64 * 100.0 / alle as f64)
     }
 
     /// So lange lief der Stream beim letzten Stand. Der Host liest ihn alle paar Sekunden neu.
